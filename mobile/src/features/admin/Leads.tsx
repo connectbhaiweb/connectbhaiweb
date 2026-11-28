@@ -65,10 +65,10 @@ function LeadCard({ l, area, reload }: { l: Lead; area: string; reload: () => vo
         <Button small variant="soft" label="Call" onPress={() => callPhone(l.phone)} />
         <Button small variant="ghost" label="WhatsApp" onPress={() => whatsApp(l.phone)} />
       </Row>
-      <T s={13.5} raw>{`PIN ${l.pincode} · ${l.area || area || '—'}`}</T>
+      <T s={13.5}>{`PIN ${l.pincode} · ${l.area || area || '—'}`}</T>
       <T s={13.5} c={colors.muted}>{l.plan ? planLine(l.plan) : 'Callback'}</T>
       <T s={13.5}>{`DSA: `}<T s={13.5} w={700} raw>{(l.dsa && l.dsa.name) || '—'}</T>{`  ·  TIP: `}<T s={13.5} w={700} raw>{(l.tip && l.tip.name) || '—'}</T></T>
-      {l.telephone_no || l.order_no ? <T s={13} c={colors.muted} raw>{`Telephone no. ${l.telephone_no || '—'} · Order no. ${l.order_no || '—'}`}</T> : null}
+      {l.telephone_no || l.order_no ? <T s={13} c={colors.muted}>{`Telephone no. ${l.telephone_no || '—'} · Order no. ${l.order_no || '—'}`}</T> : null}
       {l.status === 'installed' ? <Row><T s={13} c={colors.muted}>Care plan</T><Pill label={l.care_plan ? 'Active' : 'Not active'} tone={l.care_plan ? 'ok' : 'warn'} /></Row> : null}
       <Row gap={8} style={{ marginTop: 4 }}>
         {!closed ? <Button testID={`lead-assign-${l.id}`} small label={assignLabel} onPress={() => openAssign(overlay, l, reload)} /> : null}

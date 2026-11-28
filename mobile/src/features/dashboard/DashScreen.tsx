@@ -234,5 +234,5 @@ const SEARCH_HINT: Record<Role, string> = {
   customer: 'Search plans, bookings or help (e.g. Airtel, 452010)...',
   dsa: 'Search leads, customers, bookings (e.g. CB-104B2, mobile)...',
   tip: 'Search leads, installations, customers or tickets...',
-  admin: 'Search leads, DSAs, TIPs, plans, locations...',
+  admin: 'Search leads, DSAs, TIPs, plans, locations, tickets (e.g. CB-104B2, 452010)...',
 };

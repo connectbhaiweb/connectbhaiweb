@@ -31,12 +31,12 @@ export default function LegalScreen({ page }: { page: keyof typeof LEGAL }) {
     <Screen>
       <Section style={{ gap: 12 }}>
         <View style={{ gap: 4, paddingTop: 4 }}>
-          <T f="display" s={24} w={700} accessibilityRole="header">{doc.title}</T>
+          <T f="display" s={28} w={700} accessibilityRole="header">{doc.title}</T>
           <T s={14} c={colors.muted}>{doc.updated}</T>
         </View>
         {doc.blocks.map((b, i) =>
           b.h ? (
-            <T key={i} f="display" s={18} w={700} style={{ marginTop: 10 }} accessibilityRole="header">{b.h}</T>
+            <T key={i} f="display" s={20} w={700} style={{ marginTop: 26, marginBottom: 8 }} accessibilityRole="header">{b.h}</T>
           ) : b.list ? (
             <View key={i} style={{ gap: 6 }}>
               {b.list.map((item) => (

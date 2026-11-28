@@ -7,6 +7,7 @@ import { API } from '../../lib/api';
 import { ROLE_NAME, type Role } from '../../lib/api/base';
 import { useSession } from '../../lib/session';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
+import { usePullRefresh } from '../dashboard/refresh';
 import { Button, Card, Chip, Notice, Pill, Row, Section, type Tone } from '../../ui/kit';
 import { ServerList } from '../../ui/list';
 import { useOverlay } from '../../ui/overlay';
@@ -67,6 +68,7 @@ export default function Team() {
   const [role, setRole] = useState<Role>('admin');
   const [tick, setTick] = useState(0);
   useAutoRefresh(() => setTick((n) => n + 1));
+  usePullRefresh(async () => setTick((n) => n + 1), false);
   return (
     <Section top={20} bottom={28} style={{ gap: 12 }}>
       <T f="display" s={24} w={700} accessibilityRole="header">Team & logins</T>

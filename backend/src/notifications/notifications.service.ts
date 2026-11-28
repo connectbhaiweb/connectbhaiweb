@@ -20,7 +20,7 @@ export class NotificationsService {
   async send(i: NotifyInput): Promise<void> {
     // saved to the job table first (durable), so a restart before it is sent loses nothing
     const job = { user_id: i.user_id == null ? null : Number(i.user_id), phone: i.phone ?? null, template: i.template, payload: i.payload ?? {}, channel: i.channel ?? 'whatsapp' };
-    await this.jobs.enqueue(`message:${i.template}`, job, { urgent: i.template === 'otp', maxAttempts: 3 });
+    await this.jobs.enqueue(`message:${i.template}`, job, { urgent: i.template === 'otp', mustSave: i.template === 'otp', maxAttempts: 3 });
   }
 
   /** Runs inside the job worker. Provider problems are recorded on the notification row and never thrown. */

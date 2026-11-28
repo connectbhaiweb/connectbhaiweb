@@ -11,6 +11,7 @@ import { Button, Card, Chip, Empty, LinkButton, LoadError, Pill, Row, Section, S
 import { useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
 import { colors, radius } from '../../ui/theme';
+import { CareCard } from '../care/CareScreen';
 import { usePullRefresh } from '../dashboard/refresh';
 import { Bars } from './Bars';
 import { openAssign, openConfirm, planLine } from './dialogs';
@@ -120,7 +121,7 @@ export default function Overview({ go }: { go: (tab: string, params?: Record<str
                 <Chip label={p.type.toUpperCase()} />
               </Row>
               <T s={13} c={colors.muted} raw>{[p.firm, fmtPh(p.phone)].filter(Boolean).join(' · ')}</T>
-              {p.service_pincodes ? <T s={13} c={colors.muted} raw>{`PIN ${p.service_pincodes}`}</T> : null}
+              {p.service_pincodes ? <T s={13} c={colors.muted}>{`PIN ${p.service_pincodes}`}</T> : null}
               <Row gap={8}>
                 <Button testID={`approve-${p.id}`} small label="Approve" variant="soft" onPress={() => openConfirm(overlay, { title: 'Approve this application?', text: `${p.name} (${p.type.toUpperCase()}) will be able to log in.`, label: 'Approve', done: 'Approved.', run: () => API.approvePartner(p.id), onDone: reload })} />
                 <Button testID={`reject-${p.id}`} small label="Reject" variant="danger" onPress={() => openConfirm(overlay, { title: 'Reject this application?', text: `${p.name} will not be able to log in.`, label: 'Reject', danger: true, done: 'Rejected.', run: () => API.setPartnerStatus(p.id, 'rejected'), onDone: reload })} />
@@ -180,11 +181,7 @@ export default function Overview({ go }: { go: (tab: string, params?: Record<str
         )}
       </Card>
 
-      <Card>
-        <T f="display" s={17} w={700}>Care plan</T>
-        <T s={14} c={colors.muted}>Modems of every installed connection: status, signal, restarts and Wi-Fi.</T>
-        <Button label="Open Care plan" variant="soft" onPress={() => go('careplan')} />
-      </Card>
+      <CareCard role="admin" onViewAll={() => go('careplan')} />
     </Section>
   );
 }

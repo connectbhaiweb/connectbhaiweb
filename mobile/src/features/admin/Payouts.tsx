@@ -116,6 +116,7 @@ export function Payouts() {
 export function PayoutHistory() {
   const [tick, setTick] = useState(0);
   useAutoRefresh(() => setTick((n) => n + 1));
+  usePullRefresh(async () => setTick((n) => n + 1), false);
   return (
     <Section top={20} bottom={28} style={{ gap: 12 }}>
       <T f="display" s={24} w={700} accessibilityRole="header">Payout history</T>

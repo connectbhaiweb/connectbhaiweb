@@ -1,10 +1,12 @@
-import { Global, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { Global, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { hostname } from 'os';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type JobHandler = (payload: any) => Promise<void>;
 export interface EnqueueOptions {
+  /** Wait until the job is saved and fail the request when it cannot be (login codes: the person must not wait for a code that was never queued). */
+  mustSave?: boolean;
   /** How many times the job may run in total (default 3). */
   maxAttempts?: number;
   /** Goes ahead of everything that is waiting (login codes). */
@@ -65,6 +67,10 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     if (this.inline || !this.prisma) { try { await this.runHandler(name, payload); } catch (e: any) { this.logger.error(`job ${name} failed: ${e?.message}`); } return; }
     const save = this.save(name, payload, opts);
     this.saving.add(save);
+    if (opts.mustSave) {
+      try { await save; } catch { throw new ServiceUnavailableException('Could not send the code. Please try again.'); }
+      return;
+    }
     void save.finally(() => this.saving.delete(save));
   }
 
@@ -88,6 +94,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       this.kick();
     } catch (e: any) {
       this.logger.error(`COULD NOT QUEUE job ${name} (it was not saved): ${e?.message}`);
+      if (opts.mustSave) throw e;
     }
   }
 

@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { API } from '../../lib/api';
 import { fdate, fdt, type Role } from '../../lib/api/base';
 import type { Device, FullBooking, SpeedRecord } from '../../lib/api/types';
-import { errMsg, useForm } from '../../lib/forms';
+import { useForm } from '../../lib/forms';
 import { Input } from '../../ui/forms';
 import { Button, Card, Notice, Pill, Row, type Tone } from '../../ui/kit';
 import { goTo } from '../../ui/nav';
@@ -14,7 +14,7 @@ import { DialogTitle, useGuard, useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
 import { colors, radius } from '../../ui/theme';
 import { planLine } from '../home/planText';
-import { Progress, type ActionKind } from './progress';
+import { Progress, type ActionKind, type JobKind } from './progress';
 import { useTicketDialog } from './ticket';
 
 export const stateMsg = (d?: Device | null) =>
@@ -149,18 +149,28 @@ function History({ bookingId, round }: { bookingId: string; round: number }) {
 export function RouterCard({ b, role, withCustomer, onChanged }: { b: FullBooking; role: Role; withCustomer?: boolean; onChanged: () => void }) {
   const overlay = useOverlay();
   const openTicket = useTicketDialog();
-  const [refreshing, guardRefresh] = useGuard();
   const [action, setAction] = useState<{ kind: ActionKind; ssid?: string; n: number } | null>(null);
-  const [test, setTest] = useState<{ running: boolean; text: string }>({ running: false, text: '' });
+  const [job, setJob] = useState<{ kind: JobKind; n: number; live: boolean } | null>(null); // the status refresh or line speed test
   const [round, setRound] = useState(0);
   const finished = useCallback(() => setRound((n) => n + 1), []);
+  const jobDone = useCallback(() => {
+    setRound((n) => n + 1);
+    setJob((j) => (j ? { ...j, live: false } : j));
+  }, []);
 
   const d = b.device;
-  const refresh = () =>
-    guardRefresh(async () => {
-      overlay.toast(stateMsg(await API.refreshDevice(b.id)));
-      onChanged();
-    });
+  const live = !!job?.live;
+  const start = (kind: JobKind) => setJob((j) => ({ kind, n: (j?.n || 0) + 1, live: true }));
+  const runRefresh = async () => {
+    const r = await API.refreshDevice(b.id);
+    onChanged();
+    return stateMsg(r);
+  };
+  const runTest = async (accepted: () => void) => {
+    const t = await API.deviceRouterTest(d?.id || '', accepted);
+    return `Router speed: ${Number(t.download_mbps).toFixed(1)} Mbps (line speed, without Wi-Fi).`;
+  };
+  const progress = job ? <Progress key={job.n} kind={job.kind} run={job.kind === 'test' ? runTest : runRefresh} onFinished={jobDone} /> : null;
   const complain = () => openTicket({ booking_id: b.id, title: 'Report modem offline', category: 'No internet', description: `My modem shows Offline in Connect Bhai since ${fdt(new Date().toISOString())}. Please check the line.` });
   const title = (
     <View style={{ gap: 2 }}>
@@ -177,10 +187,12 @@ export function RouterCard({ b, role, withCustomer, onChanged }: { b: FullBookin
         <DeviceStatus d={d} />
         {who}
         <Meta label="ONT serial" value={d.serial} />
+        {role !== 'customer' ? <Meta label="Last seen" value={fdt(d.last_seen)} /> : null}
         <Row>
-          <Button label="Refresh status" variant="ghost" small busy={refreshing} onPress={refresh} />
+          <Button label="Refresh status" variant="ghost" small busy={live} onPress={() => start('refresh')} />
           {role === 'customer' && d.state === 'offline' ? <Button label="Raise complaint" variant="danger" small onPress={complain} /> : null}
         </Row>
+        {progress}
       </Card>
     );
 
@@ -197,23 +209,12 @@ export function RouterCard({ b, role, withCustomer, onChanged }: { b: FullBookin
     setAction((a) => ({ kind, ssid: params?.ssid || result.ssid || '', n: (a?.n || 0) + 1 }));
     finished();
   };
-  const routerTest = async () => {
-    setTest({ running: true, text: 'The router is downloading a test file. This can take 1–5 minutes.' });
-    try {
-      const t = await API.routerTest(b.id, () => setTest({ running: true, text: 'Waiting for the modem to check in with Genie (up to 5 minutes)…' }));
-      setTest({ running: false, text: `Router speed: ${Number(t.download_mbps).toFixed(1)} Mbps (line speed, without Wi-Fi).` });
-      finished();
-    } catch (e) {
-      setTest({ running: false, text: errMsg(e) });
-    }
-  };
-
   return (
     <Card pad={16} gap={8} style={{ borderRadius: radius.md }}>
       {title}
       <DeviceStatus d={d} />
       {quality ? <Pill label={`Fiber signal ${quality[0]} · ${Number(d!.rx_dbm).toFixed(1)} dBm`} tone={quality[1]} /> : null}
-      <Button label="Refresh status" variant="ghost" small busy={refreshing} disabled={!linked} onPress={refresh} />
+      <Button label="Refresh status" variant="ghost" small busy={live && job?.kind === 'refresh'} disabled={!linked || live} onPress={() => start('refresh')} />
       <View style={{ gap: 2 }}>
         {who}
         <Meta label="ONT serial" value={b.ont_serial || 'not linked'} />
@@ -248,7 +249,7 @@ export function RouterCard({ b, role, withCustomer, onChanged }: { b: FullBookin
             <Button label="Change Wi-Fi name / password" variant="soft" small disabled={!on} onPress={() => overlay.open(<WifiDialog ssid={d!.ssid || ''} onSend={(ssid, password) => send('wifi', { ssid, password })} />)} />
           </>
         ) : null}
-        <Button label={test.running ? 'Router test running…' : 'Line speed test'} variant="ghost" small disabled={!(linked && active && on) || test.running} onPress={routerTest} />
+        <Button label={live && job?.kind === 'test' ? 'Router test running…' : 'Line speed test'} variant="ghost" small disabled={!(linked && active && on) || live} onPress={() => start('test')} />
         {withCustomer ? null : <Button label="Wi-Fi speed test" variant="ghost" small onPress={() => goTo('/speed')} />}
         {role === 'customer' && off ? <Button label="Raise complaint" variant="danger" small onPress={complain} /> : null}
       </Row>
@@ -262,7 +263,7 @@ export function RouterCard({ b, role, withCustomer, onChanged }: { b: FullBookin
           {'Restart, Wi-Fi change and the line test need it online. Refresh status to check again.'}
         </T>
       ) : null}
-      {test.text ? <T s={13.5} accessibilityLiveRegion="polite">{test.text}</T> : null}
+      {progress}
       {action ? <Progress key={action.n} bookingId={b.id} kind={action.kind} ssid={action.ssid} onFinished={finished} /> : null}
       <History bookingId={b.id} round={round} />
     </Card>

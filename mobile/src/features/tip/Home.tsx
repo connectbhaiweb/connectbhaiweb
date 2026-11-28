@@ -13,6 +13,7 @@ import { useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
 import { Bars } from '../admin/Bars';
+import { CareCard } from '../care/CareScreen';
 import { planLine } from '../admin/dialogs';
 import { usePullRefresh } from '../dashboard/refresh';
 import { openInstall } from '../leads/dialogs';
@@ -97,7 +98,7 @@ export default function Home({ partner, go }: { partner: Partner; go: (tab: stri
               </Row>
               <T s={13} c={colors.muted} raw>{`${fdate(b.scheduled_date)} · ${b.lead ? [b.lead.pincode].filter(Boolean).join(', ') : ''}`}</T>
               <T s={13} c={colors.muted} raw>{planLine(b.plan)}</T>
-              {b.lead && (b.lead.telephone_no || b.lead.order_no) ? <T s={13} c={colors.muted} raw>{`Tel ${b.lead.telephone_no || '—'} · Order ${b.lead.order_no || '—'}`}</T> : null}
+              {b.lead && (b.lead.telephone_no || b.lead.order_no) ? <T s={13} c={colors.muted}>{`Tel ${b.lead.telephone_no || '—'} · Order ${b.lead.order_no || '—'}`}</T> : null}
               {['scheduled', 'in_progress'].includes(b.status) ? <Button small label="Update installation" onPress={() => openInstall(overlay, b.id, () => reload(true))} /> : null}
             </View>
           ))
@@ -138,11 +139,7 @@ export default function Home({ partner, go }: { partner: Partner; go: (tab: stri
         <T s={13} c={colors.muted} raw>{`${paidN} paid fee${paidN === 1 ? '' : 's'} (incl. GST)${stats.last_paid_at ? ` · last on ${fdate(stats.last_paid_at)}` : ''}`}</T>
         <Button small variant="ghost" label="View" onPress={() => go('payments')} />
       </Card>
-      <Card>
-        <T f="display" s={17} w={700}>Care plan</T>
-        <T s={13.5} c={colors.muted}>Watch the modems you installed: online or offline, signal, restart and Wi-Fi change.</T>
-        <Button small variant="soft" label="Manage modems" onPress={() => go('careplan')} />
-      </Card>
+      <CareCard role="tip" onViewAll={() => go('careplan')} />
     </Section>
   );
 }

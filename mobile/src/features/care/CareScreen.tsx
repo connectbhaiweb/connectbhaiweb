@@ -1,11 +1,12 @@
-/* Care plan: the introduction (logged out or DSA), a customer's own modems, and every installed modem for TIP / admin. */
+/* Care plan: the introduction (logged out), a customer's own modems, and every installed modem for DSA / TIP / admin (admin also
+   fetches the routers GenieACS and Zabbix know). `CareCard` is the Total / Online / Offline card of the admin, TIP and DSA home. */
 import { Activity, Gauge, Lock, Pencil, RotateCcw, ShieldCheck, SignalHigh, Wifi, Wrench } from 'lucide-react-native';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { CARE_ART } from '../../content/generated/art';
-import { API } from '../../lib/api';
+import { API, http } from '../../lib/api';
 import { tidyArea } from '../../lib/areas';
 import type { Role } from '../../lib/api/base';
 import { errMsg } from '../../lib/forms';
@@ -13,17 +14,50 @@ import { useSession } from '../../lib/session';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
 import { useLoad } from '../../lib/useLoad';
 import { openLogin } from '../account/login';
-import { Screen } from '../../ui/chrome';
-import { Button, Card, Chip, Empty, Eyebrow, LoadError, Notice, Pill, Row, Section, Skeleton } from '../../ui/kit';
+import { DashContext, Screen } from '../../ui/chrome';
+import { Button, Card, Chip, Empty, Eyebrow, LinkButton, LoadError, Notice, Pill, Row, Section, Skeleton } from '../../ui/kit';
 import { LocalList, ServerList } from '../../ui/list';
-import { goTo } from '../../ui/nav';
+import { goDashboard, goTo } from '../../ui/nav';
 import { useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
 import { colors, radius } from '../../ui/theme';
+import { usePullRefresh } from '../dashboard/refresh';
+import { FetchRouters } from './FetchRouters';
 import { RouterCard } from './RouterCard';
 
 const NOTE = `Status marked Live · Genie comes from the modem through Genie, your personal assistant, the Care plan system: the installer's own Genie or Connect Bhai's. Restart and Wi-Fi change are sent as Genie tasks.`;
 const OUTAGE_MIN = 3; // offline modems in one area that suggest a line / OLT fault
+
+/** Care plan card of a dashboard home (website CarePlanCard): Total / Online / Offline of the modems the account can see, and View all. */
+export function CareCard({ role, onViewAll }: { role: Role; onViewAll: () => void }) {
+  // a DSA is never sent modem rows: an error there counts as an empty list instead of a failed card
+  const { data, error, reload } = useLoad(async () => (await API.carePlanDevices().catch((e) => { if (role === 'dsa') return []; throw e; })).map((d) => d.status), [role]);
+  const on = data ? data.filter((s) => s === 'online').length : 0;
+  const tiles = [['Total', data ? data.length : '…', colors.blue], ['Online', data ? on : '…', colors.ok], ['Offline', data ? data.length - on : '…', colors.bad]] as const;
+  return (
+    <Card>
+      <Row wrap={false} style={{ justifyContent: 'space-between' }}>
+        <T f="display" s={17} w={700}>Care plan</T>
+        <Button small variant="ghost" label="View all" onPress={onViewAll} />
+      </Row>
+      {error && !data ? (
+        <Row>
+          <T s={13.5} c={colors.muted}>Could not load devices.</T>
+          <LinkButton label="Try again" s={13.5} onPress={() => reload()} />
+        </Row>
+      ) : (
+        <Row gap={8} wrap={false} style={{ justifyContent: 'space-between' }}>
+          {tiles.map(([label, n, c]) => (
+            <View key={label} style={{ flex: 1, backgroundColor: colors.bg, borderRadius: radius.md, padding: 10 }}>
+              <T s={12} c={colors.muted}>{label}</T>
+              <T f="display" s={22} w={800} c={c} raw>{n}</T>
+            </View>
+          ))}
+        </Row>
+      )}
+    </Card>
+  );
+}
 
 function Intro({ loggedIn }: { loggedIn: boolean }) {
   const overlay = useOverlay();
@@ -43,7 +77,10 @@ function Intro({ loggedIn }: { loggedIn: boolean }) {
         <T f="display" s={30} w={700} accessibilityRole="header">Connect Bhai Care plan</T>
         <T c={colors.muted}>Keep an eye on your home modem and fix common problems yourself.</T>
         {loggedIn ? (
-          <T s={14} c={colors.muted}>Modem status is shown to the customer, the installing TIP and admin, so it is not available for DSA accounts.</T>
+          <>
+            <T s={14} c={colors.muted}>{`Your customers' modems are in the Care plan tab of your dashboard.`}</T>
+            <Button label="Go to my dashboard" style={{ marginTop: 8 }} onPress={() => goDashboard('dsa')} />
+          </>
         ) : (
           <Button testID="care-login" label="Log in to Care plan" icon={<ShieldCheck size={18} color={colors.white} />} style={{ marginTop: 8 }} onPress={() => openLogin(overlay)} />
         )}
@@ -100,6 +137,7 @@ function Loading() {
 function CustomerCare() {
   const load = useLoad(async () => (await API.myBookings()).filter((b) => b.status === 'installed'), []);
   useAutoRefresh(() => load.reload(true));
+  usePullRefresh(load.refresh, load.refreshing);
   return (
     <Screen onRefresh={load.refresh} refreshing={load.refreshing}>
       {load.loading && !load.data ? (
@@ -156,6 +194,10 @@ function ManyCare({ role }: { role: Role }) {
     return load.reload(true);
   };
   useAutoRefresh(again);
+  usePullRefresh(async () => {
+    setRound((n) => n + 1);
+    await load.refresh();
+  }, load.refreshing);
 
   if (load.loading && !load.data) return <Screen><Loading /></Screen>;
   if (load.error)
@@ -186,6 +228,7 @@ function ManyCare({ role }: { role: Role }) {
       }}>
       <Section top={28} bottom={64} style={{ gap: 14 }}>
         <Head title={role === 'tip' ? 'Care plan · modems I installed' : 'Care plan · all modems'} sub="Every installed modem through Genie, your personal assistant: online / offline, fiber signal and restarts, by area. Search by customer, phone or reference." />
+        {role === 'admin' ? <FetchRouters onChanged={again} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {kpi('Installed', sm.installed, colors.ink, `${sm.linked} on Genie`)}
           {kpi('Online', sm.online, colors.ok)}
@@ -204,7 +247,6 @@ function ManyCare({ role }: { role: Role }) {
                 <View key={p.id} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: 14, gap: 8 }}>
                   <T w={800} raw>{p.name}</T>
                   <Row>
-                    <Pill label="Connect Bhai Genie" tone="ok" />
                     <Pill label={p.acs_agreement ? 'Written OK on file' : 'Written OK missing'} tone={p.acs_agreement ? 'ok' : 'warn'} />
                   </Row>
                   <Row gap={4}>
@@ -260,9 +302,36 @@ function ManyCare({ role }: { role: Role }) {
   );
 }
 
+/** A DSA's customers' installed connections, from the bookings alone (the API sends a DSA no modem rows and refuses the summary). */
+function DsaCare() {
+  const [round, setRound] = useState(0);
+  const again = () => setRound((n) => n + 1);
+  useAutoRefresh(again);
+  usePullRefresh(() => {
+    http.clearCache();
+    again();
+  }, false);
+  return (
+    <Screen>
+      <Section top={28} bottom={64} style={{ gap: 14 }}>
+        <Head title="Care plan · my customers' modems" sub="Installed connections of your customers through Genie, your personal assistant. Search by customer, phone or reference." />
+        <ServerList
+          depsKey={String(round)}
+          label="Search modems"
+          empty="No installed modems yet."
+          load={(page, limit, q) => API.pageBookings({ page, limit, q, status: 'installed', devices: true })}
+          render={(b) => <RouterCard key={b.id} b={b} role="dsa" withCustomer onChanged={again} />}
+        />
+      </Section>
+    </Screen>
+  );
+}
+
 export default function CareScreen() {
   const { ready, user } = useSession();
+  const inDash = useContext(DashContext);
   if (!ready) return <Screen><Loading /></Screen>;
+  if (user?.role === 'dsa' && inDash) return <DsaCare key={user.id} />; // outside the dashboard a DSA keeps the introduction
   if (!user || user.role === 'dsa') return <Screen><Intro loggedIn={!!user} /></Screen>;
   if (user.role === 'customer') return <CustomerCare key={user.id} />;
   return <ManyCare key={user.id} role={user.role} />;

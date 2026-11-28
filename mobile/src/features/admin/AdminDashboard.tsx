@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import CareScreen from '../care/CareScreen';
 import ChatTab from '../chat/ChatTab';
-import { Card, Section } from '../../ui/kit';
+import { Button, Card, Section } from '../../ui/kit';
 import { DashContext } from '../../ui/chrome';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
@@ -52,8 +52,9 @@ function Body({ tab, filter, go }: { tab: string; filter?: string; go: (tab: str
     return (
       <Section top={28}>
         <Card>
-          <T f="display" s={20} w={700} accessibilityRole="header">This page does not exist</T>
-          <T c={colors.muted}>Use the menu below to open one of your pages.</T>
+          <T f="display" s={20} w={700} accessibilityRole="header">This page does not exist.</T>
+          <T c={colors.muted}>The link may be old or mistyped.</T>
+          <Button small label={'Go to ' + ROLES.admin.items[0].label} onPress={() => go(ROLES.admin.items[0].tab)} />
         </Card>
       </Section>
     );

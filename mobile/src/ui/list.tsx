@@ -80,6 +80,11 @@ export function ServerList<X extends { id: string }>({ load, depsKey, render, em
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
   const [state, setState] = useState<{ data?: Page<X>; error?: string }>({});
+  const [seenKey, setSeenKey] = useState(depsKey);
+  if (seenKey !== depsKey) {
+    setSeenKey(depsKey);   // a new filter starts on page 1
+    setPage(1);
+  }
   useEffect(() => {
     let off = false;
     const timer = setTimeout(

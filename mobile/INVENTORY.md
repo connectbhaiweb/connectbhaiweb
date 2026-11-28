@@ -313,3 +313,9 @@ TIP frame (same dashboard frame, tabs Home, Care plan, Leads, Payments, Tickets,
 **Differences from the website:** Update ticket saves the status only (the live API takes no note; the website shows a note field but does not send it); there are no separate Bookings and Customers tabs, the old links open Leads with Booked or Installed preset, as on the website.
 
 **Still to do in Stage 5:** run every row above on the emulator in English and Hindi; 360 px website screenshots of the TIP pages; verify the DSA / TIP application end to end: errors, document upload, camera, submit, registration payment, receipt, automatic login (H18, H19).
+
+## Code audit of Stages 2 to 5 (2026-11-29, by reading the code, no device)
+
+Every row D1 to D3, M1 to M18, U1 to U10, P1 to P11 and T1 to T10 was checked against the code and the website. 21 gaps were found and fixed in code: search for every role, the admin search hint, the customer contact cards and quick buttons on Complaints, Payments and Chat, Care plan counts (admin, TIP, DSA), the DSA Care plan list, admin Fetch routers (Genie and Zabbix tabs, Link modem, Buy Care plan), Last seen for a Zabbix ONU, progress steps for the line test and Refresh, pull to refresh on the lists that lacked it, no flash of Home for a signed-in partner, the unknown-page screen, heading and footer sizes, the page number reset on a new filter, the Manage modems link, and about 180 Hindi lines.
+**Not done on purpose:** the generic row "View" dialog for admin lists other than customers (the cards already show their fields).
+**Still not seen running:** every row. The Android column stays empty until the emulator run.

@@ -12,6 +12,7 @@ import { Button, Card, LoadError, Pill, Row, Section, Skeleton, type Tone } from
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
 import { planLine } from '../admin/dialogs';
+import { CareCard } from '../care/CareScreen';
 import { usePullRefresh } from '../dashboard/refresh';
 import { leadTone } from '../leads/dialogs';
 
@@ -139,6 +140,7 @@ export default function Home({ partner, go }: { partner: Partner; go: (tab: stri
         )}
         <Button small variant="ghost" label="View all" onPress={() => go('commission')} />
       </Card>
+      <CareCard role="dsa" onViewAll={() => go('careplan')} />
     </Section>
   );
 }

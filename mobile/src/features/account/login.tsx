@@ -129,7 +129,7 @@ export function OtpStep({ phone, purpose, name, afterVerify }: OtpProps) {
       <Row gap={6} style={{ justifyContent: 'center' }}>
         <T s={14} c={colors.muted}>{`Didn't get it?`}</T>
         {wait > 0 ? (
-          <T s={14} w={700} c={colors.muted}>{`Resend in ${wait}s`}</T>
+          <T s={14} w={700} c={colors.muted}>{'Resend in '}<T s={14} w={700} c={colors.muted} raw>{`${wait}s`}</T></T>
         ) : (
           <LinkButton
             label={resending ? 'Please wait…' : 'Resend OTP'}

@@ -93,11 +93,11 @@ function LeadCard({ l, reload }: { l: Lead; reload: () => void }) {
         {due ? <Pill label="Follow-up due" tone="bad" /> : null}
         {l.status === 'booked' && !l.tip ? <Pill label="Choose a TIP" tone="warn" /> : null}
       </Row>
-      <T s={13.5} raw>{`PIN ${l.pincode}${l.area ? ' · ' + l.area : ''}`}</T>
+      <T s={13.5}>{`PIN ${l.pincode}${l.area ? ' · ' + l.area : ''}`}</T>
       <T s={13.5} c={colors.muted}>{l.plan ? planLine(l.plan) : 'Callback'}</T>
       {l.next_follow_up ? <T s={13.5}>{`Next follow-up `}<T s={13.5} w={700} raw>{fdate(l.next_follow_up)}</T></T> : null}
       {l.tip ? <T s={13.5}>{`TIP: `}<T s={13.5} w={700} raw>{l.tip.name}</T></T> : null}
-      {l.telephone_no || l.order_no ? <T s={13} c={colors.muted} raw>{`Telephone no. ${l.telephone_no || '—'} · Order no. ${l.order_no || '—'}`}</T> : null}
+      {l.telephone_no || l.order_no ? <T s={13} c={colors.muted}>{`Telephone no. ${l.telephone_no || '—'} · Order no. ${l.order_no || '—'}`}</T> : null}
       <Row gap={8} style={{ marginTop: 4 }}>
         <Button testID={`lead-open-${l.id}`} small variant="soft" label="Update" onPress={() => openLead(overlay, l.id, reload)} />
         {open && !simple ? <Button testID={`lead-book-${l.id}`} small label="Schedule booking" onPress={() => openBook(overlay, l.id, reload)} /> : null}

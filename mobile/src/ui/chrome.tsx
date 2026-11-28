@@ -116,7 +116,7 @@ function MobileMenu({ close }: { close: () => void }) {
   );
 }
 
-function FooterLink({ label, onPress, s = 13.5, c = colors.heroText, w = 400 }: { label: string; onPress: () => void; s?: number; c?: string; w?: 400 | 600 | 800 }) {
+function FooterLink({ label, onPress, s = 14, c = colors.heroText, w = 600 }: { label: string; onPress: () => void; s?: number; c?: string; w?: 400 | 600 | 800 }) {
   return (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={4} style={{ alignSelf: 'flex-start', paddingVertical: 1 }}>
       <T s={s} w={w} c={c}>{label}</T>

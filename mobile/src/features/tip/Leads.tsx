@@ -11,7 +11,7 @@ import { errMsg } from '../../lib/forms';
 import { callPhone, whatsApp } from '../../lib/links';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
 import { useLoad } from '../../lib/useLoad';
-import { Button, Card, Chip, LoadError, Notice, Pill, Row, Section, Skeleton } from '../../ui/kit';
+import { Button, Card, Chip, LinkButton, LoadError, Notice, Pill, Row, Section, Skeleton } from '../../ui/kit';
 import { ServerList } from '../../ui/list';
 import { useGuard, useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
@@ -64,14 +64,14 @@ function LeadCard({ l, reload, go }: { l: Lead; reload: () => void; go: (tab: st
       </Row>
       <T s={13.5} raw>{[l.pincode, l.area].filter(Boolean).join(', ')}</T>
       <T s={13.5} c={colors.muted}>{`${planLine(l.plan)}${l.payment ? ' · Paid' : ''}`}</T>
-      <T s={13} c={colors.muted} raw>{`Telephone no. ${l.telephone_no || '—'} · Order no. ${l.order_no || '—'}`}</T>
+      <T s={13} c={colors.muted}>{`Telephone no. ${l.telephone_no || '—'} · Order no. ${l.order_no || '—'}`}</T>
       {l.status === 'installed' ? (
         <Row>
           <T s={13} c={colors.muted}>Care plan</T>
           <Pill label={l.care_plan ? 'Active' : 'Not active'} tone={l.care_plan ? 'ok' : 'grey'} />
         </Row>
       ) : null}
-      <T s={13} c={colors.muted} raw>{`Requested ${fdate(l.created_at)}`}</T>
+      <T s={13} c={colors.muted}>{`Requested ${fdate(l.created_at)}`}</T>
       <Row gap={8} style={{ marginTop: 4 }}>
         <Button testID={`lead-open-${l.id}`} small variant="soft" label={open ? 'Update' : 'Details'} onPress={() => openLead(overlay, l.id, reload)} />
         {l.status === 'installed' && !l.care_plan ? <AddCarePlan id={l.id} onDone={reload} /> : null}
@@ -112,7 +112,12 @@ export default function Leads({ pins, initialFilter, go }: { pins: string; initi
         <T s={14} c={colors.muted}>Your installations (Booked) and your customers (Installed). A DSA calls and books each lead; once it is booked and assigned to you, you install it.</T>
         {pins ? <T s={13} c={colors.muted}>{`Your PIN codes: `}<T s={13} w={700} raw>{pins}</T></T> : null}
       </View>
-      {filter === 'installed' ? <Notice info text="Enter the ONT serial when you complete an installation and keep the modem linked to Genie, so the customer stays on the Care plan." /> : null}
+      {filter === 'installed' ? (
+        <>
+          <Notice info text="Enter the ONT serial when you complete an installation and keep the modem linked to Genie, so the customer stays on the Care plan." />
+          <LinkButton label="Manage modems" onPress={() => go('careplan')} />
+        </>
+      ) : null}
       <Row gap={6}>
         {F.filter(([k, , n]) => !['assigned', 'contacted', 'follow_up'].includes(k) || n > 0 || filter === k).map(([k, label, n]) => (
           <Chip key={k} selected={filter === k} label={`${label} (${n})`} onPress={() => setFilter(k)} />

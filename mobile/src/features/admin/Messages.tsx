@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { API } from '../../lib/api';
 import { fdt } from '../../lib/api/base';
 import { useAutoRefresh } from '../../lib/useAutoRefresh';
+import { usePullRefresh } from '../dashboard/refresh';
 import { Card, Pill, Row, Section, type Tone } from '../../ui/kit';
 import { ServerList } from '../../ui/list';
 import { T } from '../../ui/text';
@@ -22,6 +23,7 @@ const WA_NAME: Record<string, string> = {
 export default function Messages() {
   const [tick, setTick] = useState(0);
   useAutoRefresh(() => setTick((n) => n + 1));
+  usePullRefresh(async () => setTick((n) => n + 1), false);
   return (
     <Section top={20} bottom={28} style={{ gap: 12 }}>
       <T f="display" s={24} w={700} accessibilityRole="header">WhatsApp log</T>

@@ -9,7 +9,7 @@ import { errMsg } from '../../lib/forms';
 import { useLoad } from '../../lib/useLoad';
 import CareScreen from '../care/CareScreen';
 import ChatTab from '../chat/ChatTab';
-import { Card, LoadError, Section, Skeleton } from '../../ui/kit';
+import { Button, Card, LoadError, Section, Skeleton } from '../../ui/kit';
 import { DashContext } from '../../ui/chrome';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
@@ -46,8 +46,9 @@ function Frame() {
     return (
       <Section top={28}>
         <Card>
-          <T f="display" s={20} w={700} accessibilityRole="header">This page does not exist</T>
-          <T c={colors.muted}>Use the menu below to open one of your pages.</T>
+          <T f="display" s={20} w={700} accessibilityRole="header">This page does not exist.</T>
+          <T c={colors.muted}>The link may be old or mistyped.</T>
+          <Button small label={'Go to ' + ROLES.tip.items[0].label} onPress={() => go(ROLES.tip.items[0].tab)} />
         </Card>
       </Section>
     );

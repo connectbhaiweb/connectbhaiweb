@@ -54,7 +54,7 @@ function CustomerCard({ c, reload }: { c: Customer; reload: () => void }) {
         {l ? <Pill label={LEAD[l.status] || l.status} tone={leadTone(l.status)} /> : <Pill label="No request" tone="grey" />}
       </Row>
       <T s={13} c={colors.muted} raw>{c.phone ? '+91 ' + c.phone : c.email || ''}</T>
-      {l ? <T s={13.5} raw>{`PIN ${[l.pincode, l.area].filter(Boolean).join(', ')}`}</T> : null}
+      {l ? <T s={13.5}>{`PIN ${[l.pincode, l.area].filter(Boolean).join(', ')}`}</T> : null}
       {l ? <T s={13.5} c={colors.muted}>{planLine(l.plan)}</T> : null}
       <T s={13} c={colors.muted}>{`Requests: ${c.s ? c.s.requests : 0} · Joined ${fdate(c.created_at)}`}</T>
       <Row gap={8} style={{ marginTop: 4 }}>

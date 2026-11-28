@@ -15,6 +15,7 @@ import { DialogTitle, useGuard, useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
 import { openChat } from '../chat/ChatTab';
+import { usePullRefresh } from '../dashboard/refresh';
 
 const fmtPh = (p: string) => (p ? String(p).replace(/^(\d{5})(\d{5})$/, '$1 $2') : '');
 type Overlay = ReturnType<typeof useOverlay>;
@@ -51,6 +52,7 @@ export default function Tickets() {
   const overlay = useOverlay();
   const [tick, setTick] = useState(0);
   useAutoRefresh(() => setTick((n) => n + 1));
+  usePullRefresh(async () => setTick((n) => n + 1), false);
   return (
     <Section top={20} bottom={28} style={{ gap: 12 }}>
       <T f="display" s={24} w={700} accessibilityRole="header">Service tickets</T>

@@ -83,7 +83,7 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!ready || redirected.current) return;
     redirected.current = true;
-    if (user && user.role !== 'customer' && site !== '1') router.push(ROLE_PATH[user.role]);
+    if (user && user.role !== 'customer' && site !== '1') router.replace(ROLE_PATH[user.role]);   // replace: Back must not return to the Home page
   }, [ready, user, site, router]);
 
   const scrollTo = useCallback((key: HomeSection | 'results') => {
@@ -156,6 +156,9 @@ export default function HomeScreen() {
       setTimeout(() => scrollTo('results'), 60);
     }
   };
+
+  // a signed-in DSA, TIP or admin is on the way to their dashboard: show a plain cover, not a flash of the Home page
+  if (!ready || (user && user.role !== 'customer' && site !== '1')) return <View style={{ flex: 1, backgroundColor: colors.blueDeep }} />;
 
   return (
     <Screen

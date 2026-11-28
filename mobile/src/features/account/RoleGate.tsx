@@ -34,7 +34,7 @@ export default function RoleGate({ role }: { role: Role }) {
       <Screen>
         <View style={{ marginVertical: 40, paddingHorizontal: 16, alignItems: 'center', gap: 12 }}>
           <Eyebrow text={`${ROLE_NAME[role]} access`} center />
-          <T f="display" s={24} w={700} center accessibilityRole="header">{`Log in as ${ROLE_NAME[role].toLowerCase()} to open this page`}</T>
+          <T f="display" s={28} w={700} center accessibilityRole="header">{`Log in as ${ROLE_NAME[role].toLowerCase()} to open this page`}</T>
           <T c={colors.muted} center>{`Each role sees only its own information.${user ? ` You are logged in as ${ROLE_NAME[user.role].toLowerCase()}.` : ''}`}</T>
           <Button testID="locked-login" label="Log in" style={{ alignSelf: 'center' }} onPress={() => openLogin(overlay)} />
         </View>

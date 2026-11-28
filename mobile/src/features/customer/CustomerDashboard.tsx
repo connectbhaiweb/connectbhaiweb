@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import CareScreen from '../care/CareScreen';
 import ChatTab from '../chat/ChatTab';
-import { Card, Section } from '../../ui/kit';
+import { Button, Card, Section } from '../../ui/kit';
 import { DashContext } from '../../ui/chrome';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
@@ -14,6 +14,7 @@ import { activeTab, ROLES } from '../dashboard/nav';
 import { PullRefreshProvider, usePullTarget } from '../dashboard/refresh';
 import { useRoleCounts } from '../dashboard/useRoleCounts';
 import Bookings from './Bookings';
+import Header from './Header';
 import Payments from './Payments';
 import Support from './Support';
 
@@ -21,15 +22,16 @@ const TABS = new Set(ROLES.customer.items.map((i) => i.tab));
 
 function Body({ tab, refCode, go }: { tab: string; refCode?: string; go: (tab: string, params?: Record<string, string>) => void }) {
   if (tab === 'bookings') return <Bookings go={go} refCode={refCode} />;
-  if (tab === 'support') return <Support />;
+  if (tab === 'support') return <><Header go={go} /><Support /></>;
   if (tab === 'devices') return <CareScreen />;
-  if (tab === 'payments') return <Payments />;
-  if (tab === 'chat') return <ChatTab />;
+  if (tab === 'payments') return <><Header go={go} /><Payments /></>;
+  if (tab === 'chat') return <><Header go={go} /><ChatTab /></>;
   return (
     <Section top={28}>
       <Card>
-        <T f="display" s={20} w={700} accessibilityRole="header">This page does not exist</T>
-        <T c={colors.muted}>Use the menu below to open one of your pages.</T>
+        <T f="display" s={20} w={700} accessibilityRole="header">This page does not exist.</T>
+        <T c={colors.muted}>The link may be old or mistyped.</T>
+        <Button small label={'Go to ' + ROLES.customer.items[0].label} onPress={() => go(ROLES.customer.items[0].tab)} />
       </Card>
     </Section>
   );

@@ -24,8 +24,8 @@ const me = () => API.me();
 
 /* ---------- toast / modal ---------- */
 function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3200); }
-function openModal(html, wide) { const m = $("#modal"), b = $("#mbox"); b.className = "mbox" + (wide ? " wide" : ""); b.innerHTML = `<button class="mclose" data-act="close-modal" type="button" aria-label="Close">×</button>` + html; m.hidden = false; document.body.style.overflow = "hidden"; pinChipsIn(b); const f = b.querySelector("input:not([type=hidden]):not([type=checkbox]),select,textarea"); if (f) setTimeout(() => f.focus(), 40); }
-function closeModal() { $("#modal").hidden = true; document.body.style.overflow = ""; }
+function openModal(html, wide) { const m = $("#modal"), b = $("#mbox"); b.className = "mbox" + (wide ? " wide" : ""); if (m.hidden) openModal.prev = document.activeElement; b.innerHTML = `<button class="mclose" data-act="close-modal" type="button" aria-label="Close">×</button>` + html; const h = b.querySelector("h2"); if (h) { h.id = "mtitle"; m.setAttribute("aria-labelledby", "mtitle"); m.removeAttribute("aria-label"); } else { m.removeAttribute("aria-labelledby"); m.setAttribute("aria-label", "Dialog"); } m.hidden = false; document.body.style.overflow = "hidden"; pinChipsIn(b); const f = b.querySelector("input:not([type=hidden]):not([type=checkbox]),select,textarea"); if (f) setTimeout(() => f.focus(), 40); }
+function closeModal() { $("#modal").hidden = true; document.body.style.overflow = ""; const p = openModal.prev; openModal.prev = null; if (p && p.focus && document.contains(p)) p.focus(); }   // focus goes back to the button that opened it
 const onModalClick = e => { if (e.target.id === "modal") closeModal(); };
 /* OTP boxes: digits only, auto-advance, Backspace steps back, paste fills all six; Verify enables at six digits. */
 function otpSync(box) {
@@ -54,6 +54,14 @@ const onKeydown = e => {
   if (onOtpKey(e)) return;
   if (pinSuggestKey(e)) return;   // the PIN list is open: ↓ ↑ Enter Esc belong to it
   if (e.key === "Escape" && !$("#modal").hidden) closeModal();
+  if (e.key === "Tab" && !$("#modal").hidden) {   // keep Tab inside the open dialog
+    const items = [...$("#mbox").querySelectorAll("a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])")].filter(x => x.offsetParent !== null);
+    if (items.length) {
+      const first = items[0], last = items[items.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || !$("#mbox").contains(at))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || !$("#mbox").contains(at))) { e.preventDefault(); first.focus(); }
+    }
+  }
   if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("dialcard")) { e.preventDefault(); e.target.click(); }
 };
 const errMsg = e => {

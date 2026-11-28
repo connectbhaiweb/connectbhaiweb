@@ -29,9 +29,17 @@ const useTick = () => {
   return tick;
 };
 
+/** A list tick that the pull gesture also moves. */
+const usePullTick = () => {
+  const [tick, setTick] = useState(0);
+  useAutoRefresh(() => setTick((n) => n + 1));
+  usePullRefresh(async () => setTick((n) => n + 1), false);
+  return tick;
+};
+
 export function Installs() {
   const overlay = useOverlay();
-  const tick = useTick();
+  const tick = usePullTick();
   return (
     <Section top={20} bottom={28} style={{ gap: 12 }}>
       <T f="display" s={24} w={700} accessibilityRole="header">Installation status</T>
@@ -66,7 +74,7 @@ export function Installs() {
 
 type CustomerRow = Lead & { comm?: Commission };
 export function Customers({ pins }: { pins: string }) {
-  const tick = useTick();
+  const tick = usePullTick();
   return (
     <Section top={20} bottom={28} style={{ gap: 12 }}>
       <T f="display" s={24} w={700} accessibilityRole="header">My customers</T>
