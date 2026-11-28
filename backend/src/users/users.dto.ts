@@ -44,6 +44,7 @@ export class UpdateMeDto {
 }
 export class DeleteMeDto {
   @IsString() @MaxLength(20) phone: string;   // the account's own mobile number, typed again as the confirmation
+  @IsString() @Matches(/^\d{4,8}$/, { message: 'Enter the code sent to your mobile number' }) code: string;   // the one-time code from POST /users/me/delete-code
 }
 export class UserQuery extends PageQuery {
   @IsOptional() @IsIn(['customer', 'dsa', 'tip', 'admin']) role?: 'customer' | 'dsa' | 'tip' | 'admin';

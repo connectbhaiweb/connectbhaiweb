@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
+import { AuthService } from '../auth/auth.service';
 import { JobsService } from '../common/jobs/jobs.service';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { encrypt, last4 } from '../common/utils/crypto';
@@ -19,7 +20,7 @@ export class UsersService {
   constructor(
     private prisma: PrismaService, private cfg: ConfigService, private jwt: JwtService,
     private settings: SettingsService, private charges: ChargesService, private notify: NotificationsService, private uploads: UploadsService,
-    private jobs: JobsService,
+    private jobs: JobsService, private auth: AuthService,
   ) {
     // background job: WhatsApp to a partner whose application was approved / rejected / suspended
     this.jobs.register('partner_status', async (p: { user_id: number; status: string; reason?: string }) => {
@@ -171,12 +172,22 @@ export class UsersService {
 
   /** The signed-in customer, DSA or TIP deletes their own account (App Store / Play Store rule). Nothing blocks it: dues and open work do not stop the deletion.
    *  DSA / TIP: same as admin delete. Customer: personal data is wiped and the row is kept disabled under a placeholder phone, so paid receipts and the DSA's / TIP's lead history stay intact. */
+  /** Step 1 of deleting an account: sends the one-time code to the account's own mobile number. */
+  async sendDeleteCode(id: number) {
+    const u = await this.prisma.user.findUnique({ where: { id } });
+    if (!u) throw new NotFoundException('Account not found');
+    if (u.role === 'admin') throw new ForbiddenException('Admin accounts cannot be deleted from the app.');
+    if (u.is_internal) throw new ConflictException("This is Connect Bhai's own partner account and cannot be deleted.");
+    return this.auth.sendCode(u.phone, 'reset');
+  }
+
   async deleteAccount(id: number, d: DeleteMeDto) {
     const u = await this.prisma.user.findUnique({ where: { id } });
     if (!u) throw new NotFoundException('Account not found');
     if (u.role === 'admin') throw new ForbiddenException('Admin accounts cannot be deleted from the app.');
     if (u.is_internal) throw new ConflictException("This is Connect Bhai's own partner account and cannot be deleted.");
     if (normalizePhone(d.phone) !== u.phone) throw new BadRequestException('The mobile number does not match this account.');
+    await this.auth.consumeCode(u.phone, d.code, 'reset');   // a stolen open session cannot delete the account without the phone
     if (u.role === 'customer') await this.removeCustomer(u); else await this.removePartner(u);
     return { deleted: true };
   }

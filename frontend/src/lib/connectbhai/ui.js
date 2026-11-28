@@ -1118,7 +1118,7 @@ function customerPayCard(leads) {
   if (!ls.length) return `<div class="card paycard" style="margin-bottom:18px;border-left:4px solid var(--blue)"><h3>Pay your plan</h3><p class="muted small">There is no plan amount to pay yet.</p></div>`;
   return `<form class="card paycard" data-form="cust-pay" novalidate style="margin-bottom:18px;border-left:4px solid var(--blue)">
     <div><h3>Pay your plan</h3><p class="muted small">Pay your plan price directly to Connect Bhai, any day. The amount is the plan price and includes GST.</p></div>
-    <div class="grid2">${field("cp-what", "Which plan", `<select id="cp-what" name="what">${ls.map(l => `<option value="${esc(l.id)}" data-name="${esc(l.plan.name)}" data-amt="${esc(l.plan.price_monthly)}">${esc(l.plan.name)} (${esc(l.ref_code)}) · ${inr(l.plan.price_monthly)}</option>`).join("")}</select>`)}</div>
+    <div class="grid2">${field("cp-what", "Which plan", `<select id="cp-what" name="what">${ls.map(l => `<option value="${esc(l.id)}" data-name="${esc(l.plan.name)}" data-amt="${esc(l.plan.price_monthly)}" data-paid="${l.payment ? 1 : ""}">${esc(l.plan.name)} (${esc(l.ref_code)}) · ${inr(l.plan.price_monthly)}</option>`).join("")}</select>`)}</div>
     <div class="methods" aria-label="Payment methods"><span>UPI · GPay, PhonePe, Paytm, BHIM</span><span>Debit / credit card</span><span>Net banking</span><span>Wallets</span></div>
     <div class="row"><button class="btn btn-primary" type="submit">Continue to pay</button><span class="muted small">Secure checkout by Razorpay</span></div></form>`;
 }
@@ -1920,7 +1920,7 @@ const actions = {
       <button class="btn btn-primary" type="submit">Add lead</button></form>`),
   "approve-partner": async b => { await guard(b, () => API.approvePartner(b.dataset.id)); toast("DSA / TIP approved. Registration fee sent on WhatsApp."); render(); },
   "pay": b => openPay(b.dataset.id),
-  "pay-plan": b => payPlan(b.dataset.id, b, b.dataset.name, b.dataset.amount),
+  "pay-plan": b => { if (b.dataset.paid && !confirm("You already paid this plan. Pay again?")) return; return payPlan(b.dataset.id, b, b.dataset.name, b.dataset.amount); },   // a paid plan asks before a second payment
   "mark-paid": b => openModal(`<h2>Mark payment received</h2><p class="muted">Use this when the customer paid the plan price to you directly (cash or UPI). The customer gets a payment receipt.</p>
     <form class="stack" data-form="mark-paid" data-id="${esc(b.dataset.id)}" novalidate>${field("mp-ref", "Reference (optional)", `<input id="mp-ref" name="reference" maxlength="80" placeholder="Cash, UPI reference…">`)}
     <button class="btn btn-primary" type="submit">Mark as paid</button></form>`),
@@ -2097,7 +2097,7 @@ const forms = {
     if (d.name.length < 2) e["pf-name"] = "Enter your name."; if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) e["pf-email"] = "Enter a valid email.";
     if (!setErr(f, e)) return; await guard(btn, () => API.setMyProfile(d)); closeModal(); toast("Details saved."); renderHeader(); render();
   },
-  "cust-pay": async (f, btn) => { const o = f.querySelector("#cp-what").selectedOptions[0]; await payPlan(o.value, btn, o.dataset.name, o.dataset.amt); },
+  "cust-pay": async (f, btn) => { const o = f.querySelector("#cp-what").selectedOptions[0]; if (o.dataset.paid && !confirm("You already paid this plan. Pay again?")) return; await payPlan(o.value, btn, o.dataset.name, o.dataset.amt); },
   "mark-paid": async (f, btn) => {
     await guard(btn, () => API.markLeadPaid(f.dataset.id, val(f, "reference")));
     closeModal(); toast("Payment marked as received."); render();

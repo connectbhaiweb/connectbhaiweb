@@ -163,7 +163,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
   private async execute(j: { id: bigint; name: string; payload: any; attempts: number; max_attempts: number }) {
     try {
       await this.runHandler(j.name, j.payload ?? {});
-      await this.prisma!.backgroundJob.update({ where: { id: j.id }, data: { status: 'done', finished_at: new Date(), locked_by: null, last_error: null } });
+      await this.prisma!.backgroundJob.update({ where: { id: j.id }, data: { status: 'done', finished_at: new Date(), locked_by: null, last_error: null, ...(j.name === 'message:otp' ? { payload: { wiped: true } } : {}) } });
     } catch (e: any) {
       const msg = String(e?.message ?? e).slice(0, 250);
       const more = j.attempts < j.max_attempts;

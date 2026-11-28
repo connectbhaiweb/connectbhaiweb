@@ -60,7 +60,7 @@ export class NotificationsService {
         this.logger.debug(`[${channel}] ${i.template} -> ${i.phone ?? i.user_id}`);
       }
       return await this.prisma.notification.create({
-        data: { user_id: i.user_id ?? null, phone: i.phone ?? null, channel, template: i.template, payload: (i.payload ?? {}) as Prisma.InputJsonValue, status, error: error?.slice(0, 250) },
+        data: { user_id: i.user_id ?? null, phone: i.phone ?? null, channel, template: i.template, payload: (i.template === 'otp' ? { minutes: (i.payload as any)?.minutes } : (i.payload ?? {})) as Prisma.InputJsonValue, status, error: error?.slice(0, 250) },
       });
     } catch (e: any) {
       this.logger.error(`notification failed: ${e?.message}`);

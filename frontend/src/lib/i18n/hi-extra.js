@@ -29,6 +29,7 @@ export const EXTRA = {
   "Please agree so an agent (DSA) can contact you.": "कृपया सहमति दें, ताकि एजेंट (DSA) आपसे संपर्क कर सके।",
   "Installation is done the same day. After you request a connection, an assigned agent (DSA) calls you and books the visit. Every step (assigned, contacted, booked, installed) is updated in your dashboard, so you always see where it stands.": "इंस्टॉलेशन उसी दिन हो जाता है। कनेक्शन मांगने के बाद असाइन किया गया एजेंट (DSA) आपको कॉल करता है और विज़िट बुक करता है। हर चरण (असाइन, संपर्क, बुक, इंस्टॉल) आपके डैशबोर्ड में अपडेट होता है, इसलिए आप हमेशा देख सकते हैं कि स्थिति क्या है।",
   "After you request a connection, an agent (DSA) calls you and a TIP partner visits your address. Installation is done the same day.": "कनेक्शन मांगने के बाद एजेंट (DSA) आपको कॉल करता है और TIP पार्टनर आपके पते पर आता है। इंस्टॉलेशन उसी दिन हो जाता है।",
+  "Pay again": "फिर से भुगतान करें",
   "There is no plan amount to pay yet.": "अभी चुकाने के लिए कोई प्लान राशि नहीं है।",
   "{x} incl. GST · pay Connect Bhai directly, any day": "{x} GST सहित · किसी भी दिन सीधे Connect Bhai को चुकाएं",
   "Mark paid": "भुगतान हुआ मार्क करें", "Mark plan payment received": "प्लान का भुगतान मिला मार्क करें",

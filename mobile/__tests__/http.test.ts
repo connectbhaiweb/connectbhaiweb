@@ -72,10 +72,12 @@ test('starting without a network keeps the saved login', async () => {
   expect(s.saved()).not.toBeNull();
 });
 
-test('delete account sends the phone number and logs out', async () => {
+test('delete account asks for a code first, then sends the phone number and the code and logs out', async () => {
   const s = fakeApi((c) => (c.path === '/auth/login' ? session : {}));
   await s.API.signInPassword('9000000042', 'x');
-  await s.API.deleteMyAccount();
-  expect(s.calls[1]).toMatchObject({ method: 'DELETE', path: '/users/me', body: { phone: '9000000042' } });
+  await s.API.sendDeleteCode();
+  expect(s.calls[1]).toMatchObject({ method: 'POST', path: '/users/me/delete-code' });
+  await s.API.deleteMyAccount('123456');
+  expect(s.calls[2]).toMatchObject({ method: 'DELETE', path: '/users/me', body: { phone: '9000000042', code: '123456' } });
   expect(s.saved()).toBeNull();
 });

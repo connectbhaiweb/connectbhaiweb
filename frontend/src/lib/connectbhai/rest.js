@@ -442,7 +442,8 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
     },
     async adminResetPassword() { fail("Partners and customers sign in with a WhatsApp OTP, so there is no password to reset."); },
     /** delete a PENDING DSA/TIP application with no activity (the API refuses anything else and says why) */
-    async deleteMyAccount() { await del("/users/me", { phone: me.phone }); saveTokens(null); me = null; return true; },   // customer, DSA or TIP; nothing blocks it
+    async sendDeleteCode() { await post("/users/me/delete-code", {}); return true; },   // step 1: a one-time code goes to the account's own mobile number
+    async deleteMyAccount(code) { await del("/users/me", { phone: me.phone, code }); saveTokens(null); me = null; return true; },   // customer, DSA or TIP; nothing blocks it
     async deletePartner(id) { need("admin"); await del("/users/" + id); return true; },   // any status; their leads stay
     async updateLead(id, f) {   // admin: details of a lead in any status
       need("admin"); const b = { customer_name: f.name.trim(), customer_phone: f.phone, customer_email: f.email || "", address: f.address || "", pincode: f.pincode, notes: f.notes || "" };

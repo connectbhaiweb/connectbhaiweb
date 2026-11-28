@@ -103,7 +103,8 @@ describe('partner registration & approval', () => {
     const dsa = (await c.http().post(`${P}/partners/register`).send(partner('dsa')).expect(201)).body.user;
     await c.http().patch(`${P}/users/${dsa.id}/partner-status`).set(bearer(a.admin)).send({ status: 'approved' }).expect(200);
     await c.http().patch(`${P}/users/${dsa.id}/partner-status`).set(bearer(a.admin)).send({ status: 'suspended', reason: 'fraud' }).expect(200);
-    await c.http().post(`${P}/auth/otp/request`).send({ phone: dsa.phone, role: 'dsa' }).expect(401);
+    await c.http().post(`${P}/auth/otp/request`).send({ phone: dsa.phone, role: 'dsa' }).expect(200);   // a suspended DSA gets no code, and the same answer as anyone
+    expect(await c.prisma.otpCode.count({ where: { phone: dsa.phone } })).toBe(0);
     await c.http().patch(`${P}/users/${dsa.id}/partner-status`).set(bearer(a.admin)).send({ status: 'bogus' }).expect(400);
     const cust = await makeCustomer(c);
     await c.http().patch(`${P}/users/${cust.user.id}/partner-status`).set(bearer(a.admin)).send({ status: 'approved' }).expect(404);

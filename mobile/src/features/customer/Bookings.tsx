@@ -23,7 +23,7 @@ import { RestartDialog, WifiDialog } from '../care/RouterCard';
 import { usePullRefresh } from '../dashboard/refresh';
 import { cityOf, fDate, fDayTime, fWhen, leadChip, leadProduct, planPrice, planTitle, rxInfo, STEP_OF, steps, type ChipTone } from './format';
 import { isDue, loadCustomer } from './data';
-import { openPay, payPlan } from './pay';
+import { openPay, openPayAgain, payPlan } from './pay';
 
 const STEP_ICON = [FileText, UserCheck, Phone, CalendarDays, Wifi];
 const TONE: Record<ChipTone, { bg: string; fg: string }> = {
@@ -142,7 +142,7 @@ function BookingCard({ lead, booking, events, onPaid }: { lead: Lead; booking?: 
             <T w={800}>{lead.payment ? 'Plan paid' : 'Pay your plan'}</T>
             <T s={13} c={colors.muted} raw={!!lead.payment}>{lead.payment ? `${inr(lead.payment.amount)}${lead.payment.paid_at ? ` · ${fDate(lead.payment.paid_at)}` : ''}` : `${inr(lead.plan.price_monthly)} incl. GST · pay Connect Bhai directly, any day`}</T>
           </View>
-          <Button testID={`pay-plan-${lead.id}`} small variant={lead.payment ? 'soft' : 'primary'} label={`Pay ${inr(lead.plan.price_monthly)}`} busy={busy} after={<ArrowRight size={16} color={lead.payment ? colors.blue : colors.white} />} onPress={() => guard(() => payPlan(overlay, lead.id, onPaid))} />
+          <Button testID={`pay-plan-${lead.id}`} small variant={lead.payment ? 'soft' : 'primary'} label={lead.payment ? 'Pay again' : `Pay ${inr(lead.plan.price_monthly)}`} busy={busy} after={<ArrowRight size={16} color={lead.payment ? colors.blue : colors.white} />} onPress={() => (lead.payment ? openPayAgain(overlay, lead.id, onPaid) : guard(() => payPlan(overlay, lead.id, onPaid)))} />
         </View>
       ) : null}
       {lead.dsa ? <Contact label="Your agent" p={lead.dsa} kind="DSA" city={city} text={`Namaste, about my Connect Bhai request ${lead.ref_code}`} /> : null}

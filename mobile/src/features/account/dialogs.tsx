@@ -1,4 +1,5 @@
 /* My account: edit name / email (as on the website) and "Delete account" (added in the app for the stores). */
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { API } from '../../lib/api';
@@ -65,12 +66,22 @@ function DeleteAccount() {
   const overlay = useOverlay();
   const { user, sync } = useSession();
   const [busy, guard] = useGuard();
-  const { values: v, errors: e, set, check } = useForm({ phone: '' });
+  const { values: v, errors: e, set, check } = useForm({ phone: '', code: '' });
+  const [sent, setSent] = useState(false);
   if (!user) return null;
-  const remove = () => {
-    if (!check({ phone: normPhone(v.phone) !== user.phone ? 'Enter the mobile number of this account.' : '' })) return;
+  const phoneError = () => (normPhone(v.phone) !== user.phone ? 'Enter the mobile number of this account.' : '');
+  const sendCode = () => {
+    if (!check({ phone: phoneError() })) return;
     guard(async () => {
-      await API.deleteMyAccount();
+      await API.sendDeleteCode();
+      setSent(true);
+      overlay.toast('Code sent to your mobile number.');
+    });
+  };
+  const remove = () => {
+    if (!check({ phone: phoneError(), code: /^\d{4,8}$/.test(v.code.trim()) ? '' : 'Enter the code sent to your mobile number.' })) return;
+    guard(async () => {
+      await API.deleteMyAccount(v.code.trim());
       sync();
       overlay.close();
       goHome();
@@ -87,8 +98,9 @@ function DeleteAccount() {
           : 'Your profile, bookings, payouts, charges, tickets and messages are removed, even if payments or work are pending. Leads you worked on stay without your name.'}
       </T>
       <Input testID="delete-phone" label="Type your mobile number to confirm" placeholder="10-digit mobile" value={v.phone} onChangeText={(x) => set('phone', normPhone(x).slice(0, 12))} error={e.phone} keyboardType="phone-pad" maxLength={16} />
+      {sent ? <Input testID="delete-code" label="Code" placeholder="Code sent to your mobile" value={v.code} onChangeText={(x) => set('code', x.replace(/\D/g, '').slice(0, 8))} error={e.code} keyboardType="number-pad" maxLength={8} /> : null}
       <Row>
-        <Button testID="delete-confirm" label="Delete my account" variant="danger" busy={busy} onPress={remove} />
+        {sent ? <Button testID="delete-confirm" label="Delete my account" variant="danger" busy={busy} onPress={remove} /> : <Button testID="delete-send" label="Send code" variant="danger" busy={busy} onPress={sendCode} />}
         <Button label="Cancel" variant="ghost" onPress={overlay.close} />
       </Row>
     </View>

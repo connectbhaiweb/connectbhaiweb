@@ -17,13 +17,13 @@ import { colors } from '../../ui/theme';
 import { usePullRefresh } from '../dashboard/refresh';
 import { isDue } from './data';
 import { planTitle } from './format';
-import { openPay, payPlan } from './pay';
+import { openPay, openPayAgain, payPlan } from './pay';
 
 const KIND_NAME: Record<string, string> = { registration_fee: 'Registration fee', platform_fee: 'Platform fee', customer_payment: 'Customer payment', other: 'Other' };
 const TONE: Record<string, Tone> = { due: 'warn', paid: 'ok', failed: 'bad', cancelled: 'grey', waived: 'grey' };
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-function PayPlanCard({ leads, onDone }: { leads: { id: string; ref_code: string; plan: { name: string; price_monthly: number } }[]; onDone: () => void }) {
+function PayPlanCard({ leads, onDone }: { leads: { id: string; ref_code: string; paid: boolean; plan: { name: string; price_monthly: number } }[]; onDone: () => void }) {
   const overlay = useOverlay();
   const [busy, guard] = useGuard();
   const [chosen, setWhat] = useState(leads[0]?.id || '');
@@ -41,7 +41,7 @@ function PayPlanCard({ leads, onDone }: { leads: { id: string; ref_code: string;
       <T s={13.5} c={colors.muted}>Pay your plan price directly to Connect Bhai, any day. The amount is the plan price and includes GST.</T>
       <Select label="Which plan" value={what} onChange={setWhat} options={leads.map((l) => ({ value: l.id, label: `${l.plan.name} (${l.ref_code}) · ${inr(l.plan.price_monthly)}` }))} />
       <T s={12.5} c={colors.muted}>UPI · GPay, PhonePe, Paytm, BHIM · Debit / credit card · Net banking · Wallets</T>
-      <Button testID="cust-pay" label="Continue to pay" block busy={busy} onPress={() => guard(() => payPlan(overlay, what, onDone))} />
+      <Button testID="cust-pay" label="Continue to pay" block busy={busy} onPress={() => (leads.find((l) => l.id === what)?.paid ? openPayAgain(overlay, what, onDone) : guard(() => payPlan(overlay, what, onDone)))} />
       <T s={12.5} c={colors.muted} center>Secure checkout by Razorpay</T>
     </Card>
   );
@@ -79,7 +79,7 @@ export default function Payments() {
   if (loading) return <Section top={20} style={{ gap: 12 }}><Skeleton height={34} width="60%" /><Skeleton height={200} /></Section>;
   if (error || !data) return <Section top={20}><LoadError title="Could not load this page." message={errMsg(error || '')} onRetry={() => reload()} /></Section>;
   const { leads, charges } = data;
-  const payable = leads.filter((l) => l.status !== 'lost' && l.plan && Number(l.plan.price_monthly) > 0).map((l) => ({ id: l.id, ref_code: l.ref_code, plan: { name: planTitle(l.plan), price_monthly: l.plan!.price_monthly } }));
+  const payable = leads.filter((l) => l.status !== 'lost' && l.plan && Number(l.plan.price_monthly) > 0).map((l) => ({ id: l.id, ref_code: l.ref_code, paid: !!l.payment, plan: { name: planTitle(l.plan), price_monthly: l.plan!.price_monthly } }));
   const due = charges.filter(isDue);
   const sum = (a: Charge[]) => a.reduce((t, c) => t + Number(c.amount), 0);
   const again = () => reload(true);

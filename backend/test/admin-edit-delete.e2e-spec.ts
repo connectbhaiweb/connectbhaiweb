@@ -105,20 +105,29 @@ describe('DELETE /users/me: a user deletes their own account', () => {
   let c: Ctx; let a: Awaited<ReturnType<typeof actors>>;
   beforeAll(async () => { c = await createCtx(); a = await actors(c); });
   afterAll(() => c.app.close());
+  const CODE = '123456';   // OTP_DEV_CODE of the test environment
+  const askCode = (token: string) => c.http().post(`${P}/users/me/delete-code`).set(bearer(token)).expect(200);
 
   it('needs a login and the matching phone number; admin cannot use it', async () => {
     const cust = await makeCustomer(c);
-    await c.http().delete(`${P}/users/me`).send({ phone: cust.phone }).expect(401);
-    await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({ phone: '9876543210' }).expect(400);
+    await c.http().delete(`${P}/users/me`).send({ phone: cust.phone, code: CODE }).expect(401);
+    await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({ phone: '9876543210', code: CODE }).expect(400);
     await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({}).expect(400);
-    await c.http().delete(`${P}/users/me`).set(bearer(a.admin)).send({ phone: '9999999999' }).expect(403);
+    await c.http().delete(`${P}/users/me`).set(bearer(a.admin)).send({ phone: '9999999999', code: CODE }).expect(403);
+    await c.http().post(`${P}/users/me/delete-code`).expect(401);
+    await c.http().post(`${P}/users/me/delete-code`).set(bearer(a.admin)).expect(403);
+    // the right number is not enough: the code sent to it is needed, and a login code does not work
+    await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({ phone: cust.phone, code: CODE }).expect(401);
+    await askCode(cust.token);
+    await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({ phone: cust.phone, code: '000000' }).expect(401);
     expect((await c.prisma.user.findUniqueOrThrow({ where: { id: cust.user.id } })).is_active).toBe(true);
   });
   it('customer: personal data is wiped, the request stays for the DSA, the account can no longer sign in', async () => {
     const cust = await makeCustomer(c, 'Real Name');
     const lead = await newLead(c, a, { by: 'dsa1' });
     await c.prisma.lead.update({ where: { id: lead.id }, data: { customer_user_id: cust.user.id } });
-    await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({ phone: cust.phone }).expect(200);
+    await askCode(cust.token);
+    await c.http().delete(`${P}/users/me`).set(bearer(cust.token)).send({ phone: cust.phone, code: CODE }).expect(200);
     const u = await c.prisma.user.findUniqueOrThrow({ where: { id: cust.user.id } });
     expect(u).toMatchObject({ name: 'Deleted customer', is_active: false, email: null });
     expect(u.phone).not.toBe(cust.phone);
@@ -135,11 +144,13 @@ describe('DELETE /users/me: a user deletes their own account', () => {
     const token = await tokenFor(c, 'dsa', phone);
     const lead = await newLead(c, a, { by: 'dsa1' });
     await c.prisma.lead.update({ where: { id: lead.id }, data: { brought_by_user_id: id } });
-    await c.http().delete(`${P}/users/me`).set(bearer(token)).send({ phone }).expect(200);
+    await askCode(token);
+    await c.http().delete(`${P}/users/me`).set(bearer(token)).send({ phone, code: CODE }).expect(200);
     expect(await c.prisma.user.findUnique({ where: { id } })).toBeNull();
     expect((await c.prisma.lead.findUniqueOrThrow({ where: { id: lead.id } })).brought_by_user_id).toBeNull();
   });
   it("Connect Bhai's internal TIP cannot delete itself", async () => {
-    await c.http().delete(`${P}/users/me`).set(bearer(a.internal)).send({ phone: INTERNAL_TIP_PHONE }).expect(409);
+    await c.http().post(`${P}/users/me/delete-code`).set(bearer(a.internal)).expect(409);
+    await c.http().delete(`${P}/users/me`).set(bearer(a.internal)).send({ phone: INTERNAL_TIP_PHONE, code: CODE }).expect(409);
   });
 });

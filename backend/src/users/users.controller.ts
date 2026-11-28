@@ -1,4 +1,4 @@
-import { Delete, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Delete, Body, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
@@ -30,6 +30,9 @@ export class UsersController {
   async updateMe(@CurrentUser() u: AuthUser, @Body() d: UpdateMeDto) { return publicUser(await this.prisma.user.update({ where: { id: u.id }, data: d })); }
 
   /** The signed-in customer / DSA / TIP deletes their own account. Declared before `users/:id`. */
+  @ApiBearerAuth() @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('users/me/delete-code') @HttpCode(200)
+  deleteCode(@CurrentUser() u: AuthUser) { return this.users.sendDeleteCode(u.id); }
+
   @ApiBearerAuth() @Delete('users/me')
   deleteMe(@CurrentUser() u: AuthUser, @Body() d: DeleteMeDto) { return this.users.deleteAccount(u.id, d); }
 

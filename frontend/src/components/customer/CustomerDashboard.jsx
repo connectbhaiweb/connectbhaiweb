@@ -118,7 +118,7 @@ function BookingCard({ lead, booking, events }) {
             <b>{lead.payment ? "Plan paid" : "Pay your plan"}</b>
             <span>{lead.payment ? `${inr(lead.payment.amount)}${lead.payment.paid_at ? ` · ${fDate(lead.payment.paid_at)}` : ""}` : `${inr(lead.plan.price_monthly)} incl. GST · pay Connect Bhai directly, any day`}</span>
           </div>
-          <button type="button" className={`cu-btn ${lead.payment ? "cu-btn-soft" : "cu-btn-primary"}`} data-act="pay-plan" data-id={lead.id} data-name={lead.plan.name} data-amount={lead.plan.price_monthly}>Pay {inr(lead.plan.price_monthly)} <ArrowRight aria-hidden="true" /></button>
+          <button type="button" className={`cu-btn ${lead.payment ? "cu-btn-soft" : "cu-btn-primary"}`} data-act="pay-plan" data-id={lead.id} data-name={lead.plan.name} data-amount={lead.plan.price_monthly} data-paid={lead.payment ? "1" : undefined}>{lead.payment ? "Pay again" : <>Pay {inr(lead.plan.price_monthly)}</>} <ArrowRight aria-hidden="true" /></button>
         </div>
       )}
 

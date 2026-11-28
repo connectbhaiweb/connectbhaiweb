@@ -22,22 +22,29 @@ export class AuthService {
       role && role !== 'customer' ? this.prisma.user.findUnique({ where: { role_phone: { role, phone } } }) : null,
       this.prisma.otpCode.count({ where: { phone, created_at: { gt: new Date(Date.now() - 10 * 60_000) } } }),
     ]);
-    if (role && role !== 'customer') await this.assertCanLogin(u);
     if (recent >= 5) throw new HttpException('Too many OTP requests. Try again in a few minutes.', HttpStatus.TOO_MANY_REQUESTS);
+    const ttl = Number(this.cfg.get('OTP_TTL_MINUTES'));
+    if (role && role !== 'customer') {
+      // unknown, disabled, pending or suspended: answer exactly as for a good number and send nothing, so nobody can find out which numbers are staff
+      try { await this.assertCanLogin(u); } catch (e) { if (e instanceof UnauthorizedException) return { sent: true, expires_in_seconds: ttl * 60 }; throw e; }
+    }
+    return this.sendCode(phone, 'login');
+  }
 
+  /** Creates and sends a one-time code. purpose 'login' signs in; 'reset' is the confirmation of deleting an account (one code never works for the other). */
+  async sendCode(phone: string, purpose: 'login' | 'reset') {
     const dev = this.cfg.get<string>('OTP_DEV_CODE');
     const isProd = this.cfg.get('APP_ENV') === 'production';
     const code = !isProd && dev ? dev : randomDigits(6);
     const ttl = Number(this.cfg.get('OTP_TTL_MINUTES'));
-    await this.prisma.otpCode.create({ data: { phone, code_hash: this.hashOtp(phone, code), purpose: 'login', expires_at: new Date(Date.now() + ttl * 60_000) } });
+    await this.prisma.otpCode.create({ data: { phone, code_hash: this.hashOtp(phone, code), purpose, expires_at: new Date(Date.now() + ttl * 60_000) } });
     await this.notify.send({ phone, template: 'otp', payload: { code, minutes: ttl } });
     return { sent: true, expires_in_seconds: ttl * 60 };
   }
 
-  async verifyOtp(rawPhone: string, code: string, role?: UserRole, name?: string) {
-    const phone = normalizePhone(rawPhone);
-    if (!phone) throw new BadRequestException('Enter a valid 10-digit mobile number');
-    const otp = await this.prisma.otpCode.findFirst({ where: { phone, used_at: null, expires_at: { gt: new Date() } }, orderBy: { id: 'desc' } });
+  /** Checks and uses the latest code of this purpose for the phone. */
+  async consumeCode(phone: string, code: string, purpose: 'login' | 'reset') {
+    const otp = await this.prisma.otpCode.findFirst({ where: { phone, purpose, used_at: null, expires_at: { gt: new Date() } }, orderBy: { id: 'desc' } });
     if (!otp) throw new UnauthorizedException('OTP expired or not requested');
     if (otp.attempts >= Number(this.cfg.get('OTP_MAX_ATTEMPTS'))) throw new UnauthorizedException('Too many wrong attempts. Request a new OTP.');
     if (!safeEqualHex(otp.code_hash, this.hashOtp(phone, code))) {
@@ -45,6 +52,12 @@ export class AuthService {
       throw new UnauthorizedException('Incorrect OTP');
     }
     await this.prisma.otpCode.update({ where: { id: otp.id }, data: { used_at: new Date() } });
+  }
+
+  async verifyOtp(rawPhone: string, code: string, role?: UserRole, name?: string) {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new BadRequestException('Enter a valid 10-digit mobile number');
+    await this.consumeCode(phone, code, 'login');
 
     // no role given (phone-only login screen): use the most privileged account on this number, else a customer
     if (!role) role = await this.pickRole(phone, ['admin', 'tip', 'dsa', 'customer']) ?? 'customer';   // skips a partner account that is still waiting for approval when the same number also has a customer account

@@ -52,16 +52,23 @@ describe('auth', () => {
     await c.http().post(`${P}/auth/otp/request`).send({ phone: DSA1_PHONE, role: 'dsa' }).expect(200);
     const ok = await c.http().post(`${P}/auth/otp/verify`).send({ phone: DSA1_PHONE, role: 'dsa', code: '123456' }).expect(200);
     expect(ok.body.user.role).toBe('dsa');
-    await c.http().post(`${P}/auth/otp/request`).send({ phone: uniquePhone(), role: 'dsa' }).expect(401);
+    // an unknown staff number gets the same answer as a good one, and no code is made, so staff numbers cannot be listed
+    const stranger = uniquePhone();
+    const same = await c.http().post(`${P}/auth/otp/request`).send({ phone: stranger, role: 'dsa' }).expect(200);
+    expect(same.body.sent).toBe(true);
+    expect(await c.prisma.otpCode.count({ where: { phone: stranger } })).toBe(0);
+    await c.http().post(`${P}/auth/otp/verify`).send({ phone: stranger, role: 'dsa', code: '123456' }).expect(401);
   });
 
   it('pending / suspended partners cannot log in', async () => {
     const phone = uniquePhone();
     await c.prisma.user.create({ data: { role: 'tip', name: 'Pending TIP', phone, partner_status: 'pending' } });
-    const r = await c.http().post(`${P}/auth/otp/request`).send({ phone, role: 'tip' }).expect(401);
-    expect(r.body.message).toMatch(/approval/i);
+    await c.http().post(`${P}/auth/otp/request`).send({ phone, role: 'tip' }).expect(200);   // same answer, no code made
+    expect(await c.prisma.otpCode.count({ where: { phone } })).toBe(0);
+    await c.http().post(`${P}/auth/otp/verify`).send({ phone, role: 'tip', code: '123456' }).expect(401);
     await c.prisma.user.update({ where: { role_phone: { role: 'tip', phone } }, data: { partner_status: 'suspended' } });
-    await c.http().post(`${P}/auth/otp/request`).send({ phone, role: 'tip' }).expect(401);
+    await c.http().post(`${P}/auth/otp/request`).send({ phone, role: 'tip' }).expect(200);
+    expect(await c.prisma.otpCode.count({ where: { phone } })).toBe(0);
   });
 
   it('admin password login works; wrong password and wrong role fail', async () => {

@@ -651,8 +651,13 @@ export function createRest(deps: RestDeps) {
       fail('Partners and customers sign in with a WhatsApp OTP, so there is no password to reset.');
     },
     /** customer, DSA or TIP; the phone must match the account; nothing blocks it */
-    async deleteMyAccount() {
-      await del('/users/me', { phone: me!.phone });
+    /** step 1: the server sends a one-time code to the account's own mobile number */
+    async sendDeleteCode() {
+      await post('/users/me/delete-code', {});
+      return true;
+    },
+    async deleteMyAccount(code: string) {
+      await del('/users/me', { phone: me!.phone, code });
       await http.setTokens(null);
       me = null;
       return true;

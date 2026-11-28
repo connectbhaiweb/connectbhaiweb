@@ -8,7 +8,7 @@ import { inr } from '../../lib/api/base';
 import type { Charge } from '../../lib/api/types';
 import { errMsg } from '../../lib/forms';
 import { PaySuccess } from '../payments/dialogs';
-import { Button, Facts } from '../../ui/kit';
+import { Button, Facts, Row } from '../../ui/kit';
 import { DialogTitle, useOverlay } from '../../ui/overlay';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
@@ -38,6 +38,23 @@ function PayDialog({ charge: c, onDone }: { charge: Charge; onDone: () => void }
     </View>
   );
 }
+
+function PayAgain({ leadId, onDone }: { leadId: string; onDone: () => void }) {
+  const overlay = useOverlay();
+  return (
+    <View style={{ gap: 12 }}>
+      <DialogTitle title="Pay again?" />
+      <T c={colors.muted}>You already paid this plan. Pay again?</T>
+      <Row>
+        <Button testID="pay-again-yes" label="Pay again" onPress={() => { overlay.close(); payPlan(overlay, leadId, onDone); }} />
+        <Button label="Cancel" variant="ghost" onPress={overlay.close} />
+      </Row>
+    </View>
+  );
+}
+
+/** A plan that already shows Paid asks before a second payment. */
+export const openPayAgain = (overlay: Overlay, leadId: string, onDone: () => void) => overlay.open(<PayAgain leadId={leadId} onDone={onDone} />, 'pay-again-' + leadId);
 
 /** Opens the secure payment of one open charge. */
 export async function openPay(overlay: Overlay, id: string, onDone: () => void) {
