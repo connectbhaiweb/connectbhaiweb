@@ -1,9 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { EXACT, PATTERNS } from '../src/i18n/generated/hi';
 import { compile, translate } from '../src/i18n/translate';
-import { MODULE_URL, PLAN } from '../src/speed/engine';
+import { MODULE_FILE, PLAN, speedPage } from '../src/speed/engine';
 
 const web = join(__dirname, '..', '..', 'frontend', 'src');
 
@@ -30,7 +30,10 @@ test('the real dictionary translates the login button', () => {
 
 test('the speed test uses the website module version and measurement plan', () => {
   const source = readFileSync(join(web, 'components', 'speed', 'SpeedTest.jsx'), 'utf8');
-  expect(source).toContain(MODULE_URL);
+  expect(source).toContain('/vendor/' + MODULE_FILE);   // both load the module they carry themselves, version 1.3.0
+  expect(existsSync(join(__dirname, '..', '..', 'frontend', 'public', 'vendor', MODULE_FILE))).toBe(true);
+  expect(speedPage()).not.toContain('cdn.jsdelivr.net');
+  expect(speedPage()).toContain('CFSpeedTest');
   const plan = /const PLAN = (\[.*?\]);/.exec(source)![1];
   expect(PLAN).toEqual(new Function(`return ${plan}`)());
 });

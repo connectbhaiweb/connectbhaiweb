@@ -1,7 +1,9 @@
+import { SPEEDTEST_BUNDLE } from './speedtestBundle';
+
 /* The speed test measures with the same Cloudflare module, version and measurement plan as the website
    (frontend/src/components/speed/SpeedTest.jsx). The module needs a browser, so it runs in a hidden WebView
-   that sends its readings back to the native screen. */
-export const MODULE_URL = 'https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1.3.0/+esm';
+   that sends its readings back to the native screen. The module itself is inside the app (no download of code from a CDN). */
+export const MODULE_FILE = 'cloudflare-speedtest-1.3.0.js';   // the website's copy: frontend/public/vendor/
 
 export const PLAN = [
   { type: 'latency', numPackets: 1 },
@@ -21,11 +23,10 @@ export type SpeedEvent =
   | { type: 'done'; down: number; up: number; ping: number; jitter: number }
   | { type: 'error'; reason: 'load' | 'run' };
 
-export const speedPage = () => `<!doctype html><html><head><meta charset="utf-8"></head><body><script type="module">
+export const speedPage = () => `<!doctype html><html><head><meta charset="utf-8"></head><body><script>${SPEEDTEST_BUNDLE}</script><script type="module">
 const send = (message) => window.ReactNativeWebView.postMessage(JSON.stringify(message));
 try {
-  const m = await import(${JSON.stringify(MODULE_URL)});
-  const SpeedTest = m.default || m.SpeedTest;
+  const SpeedTest = CFSpeedTest.default || CFSpeedTest.SpeedTest;
   const test = new SpeedTest({ autoStart: false, measurements: ${JSON.stringify(PLAN)} });
   test.onResultsChange = ({ type }) => {
     const r = test.results;

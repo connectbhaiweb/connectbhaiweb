@@ -67,7 +67,7 @@ export default function SpeedTest() {
     setStatus("running"); setStep(0); setLive(0); setRes({ down: null, up: null, ping: null, jit: null }); setPhase("Connecting to the test server…");
     const fail = msg => { setStep(0); setPhase(msg); setStatus("error"); };
     try {
-      const m = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1.3.0/+esm");
+      const m = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "/vendor/cloudflare-speedtest-1.3.0.js");
       const SpeedTest = m.default || m.SpeedTest;
       const st = new SpeedTest({ autoStart: false, measurements: PLAN });
       st.onResultsChange = ({ type }) => {
