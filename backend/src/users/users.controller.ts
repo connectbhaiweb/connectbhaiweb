@@ -1,5 +1,6 @@
 import { Delete, Body, Controller, Get, NotFoundException, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Prisma } from '@prisma/client';
 import { AuthUser, CurrentUser, Public, Roles } from '../common/decorators';
 import { pageArgs, paged } from '../common/pagination';
@@ -14,11 +15,16 @@ import { UsersService } from './users.service';
 export class UsersController {
   constructor(private users: UsersService, private prisma: PrismaService, private uploads: UploadsService) {}
 
-  @Public() @Post('partners/register')
+  @Public() @Throttle({ default: { limit: 5, ttl: 60_000 } }) @Post('partners/register')
   register(@Body() d: RegisterPartnerDto) { return this.users.registerPartner(d); }
 
   @ApiBearerAuth() @Get('users/me')
-  async me(@CurrentUser() u: AuthUser) { return publicUser(await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, omit: { password_hash: true, aadhaar_enc: true, pan_enc: true, bank_account_enc: true } })); }   // runs on every page load: do not read the encrypted KYC columns
+  async me(@CurrentUser() u: AuthUser) {
+    // runs on every page load: do not read the encrypted KYC columns
+    const x = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, omit: { password_hash: true, aadhaar_enc: true, pan_enc: true, bank_account_enc: true }, include: { dsa_pincodes: { select: { pincode: true }, orderBy: { pincode: 'asc' } } } });
+    const { dsa_pincodes, ...rest } = x;
+    return publicUser(x.role === 'dsa' ? { ...rest, service_pincodes: dsa_pincodes.map((p) => p.pincode) } : rest);   // a DSA's own PIN codes
+  }
 
   @ApiBearerAuth() @Patch('users/me')
   async updateMe(@CurrentUser() u: AuthUser, @Body() d: UpdateMeDto) { return publicUser(await this.prisma.user.update({ where: { id: u.id }, data: d })); }

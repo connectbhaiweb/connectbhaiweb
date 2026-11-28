@@ -49,7 +49,10 @@ export class LeadsService {
     });
     if (!maps.length) return null;
     if (maps.length === 1) return Number(maps[0].dsa_user_id);
-    const counts = await Promise.all(maps.map(async (m) => ({ id: Number(m.dsa_user_id), n: await this.prisma.lead.count({ where: { brought_by_user_id: m.dsa_user_id, status: { in: OPEN } } }) })));
+    // one query for every candidate's open leads (not one count per DSA)
+    const open = await this.prisma.lead.groupBy({ by: ['brought_by_user_id'], where: { brought_by_user_id: { in: maps.map((m) => m.dsa_user_id) }, status: { in: OPEN } }, _count: { _all: true } });
+    const n = new Map(open.map((r) => [Number(r.brought_by_user_id), r._count._all]));
+    const counts = maps.map((m) => ({ id: Number(m.dsa_user_id), n: n.get(Number(m.dsa_user_id)) ?? 0 }));
     return counts.sort((a, b) => a.n - b.n || a.id - b.id)[0].id;
   }
 
@@ -369,10 +372,14 @@ export class LeadsService {
 
   async events(id: number, u: AuthUser) {
     await this.getScoped(id, u);
-    return this.prisma.leadEvent.findMany({ where: { lead_id: id }, orderBy: { id: 'asc' }, include: { actor: { select: { id: true, name: true, role: true } } } });
+    const rows = await this.prisma.leadEvent.findMany({ where: { lead_id: id }, orderBy: { id: 'asc' }, include: { actor: { select: { id: true, name: true, role: true } } } });
+    if (u.role !== 'customer') return rows;
+    // a customer sees the steps of their request, not the staff's notes or who did what (the "assigned" note is the id-only text the screens turn into words)
+    return rows.filter((e) => e.event_type !== 'note').map((e) => ({ ...e, note: e.event_type === 'assigned' ? e.note : null, actor: null, actor_user_id: null }));
   }
 
   async addNote(id: number, note: string, u: AuthUser) {
+    if (u.role === 'customer') throw new ForbiddenException('Staff notes are not available to customers');
     await this.getScoped(id, u);
     return this.log(this.prisma, id, u.id, 'note', { note });
   }

@@ -73,6 +73,7 @@ export class TicketsController {
     const staff = u.role === 'admin' || u.role === 'tip';
     if (!staff && (d.assigned_to != null || d.priority || (d.status && d.status !== 'closed'))) throw new ForbiddenException('You can only close your own ticket');
     if (d.assigned_to != null && u.role !== 'admin') throw new ForbiddenException('Only admin can reassign tickets');
+    if (d.assigned_to != null && !(await this.prisma.user.findFirst({ where: { id: d.assigned_to, role: { in: ['admin', 'tip'] }, is_active: true }, select: { id: true } }))) throw new BadRequestException('Choose an active admin or TIP');
     const done = d.status === 'resolved' || d.status === 'closed';
     return this.prisma.ticket.update({ where: { id }, data: { status: d.status as any, assigned_to: d.assigned_to, priority: d.priority as any, resolved_at: done ? new Date() : d.status ? null : undefined } });
   }

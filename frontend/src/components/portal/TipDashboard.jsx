@@ -55,7 +55,7 @@ function Home({ data, s, months, setMonths }) {
         <Card title="Leads delivered and installed" Icon={ChartColumn} className="pt-chartcard" action={<Period value={months} onChange={setMonths} />}>
           <Bars data={chart} series={[{ key: "leads", name: "Leads", color: "#2878FD" }, { key: "installs", name: "Installed", color: "#32B661" }]} />
         </Card>
-        <Card title="Plan update sheet" Icon={Database} action={<button type="button" className="pt-more" data-act="plan-template"><Download aria-hidden="true" />Download template</button>}>
+        {(plans.live.length > 0 || plans.mine.length > 0) && <Card title="Plan update sheet" Icon={Database} action={<button type="button" className="pt-more" data-act="plan-template"><Download aria-hidden="true" />Download template</button>}>
           <div className="pt-sheet">
             <button type="button" className="pt-drop" data-act="plan-import" data-mode="tip">
               <CloudUpload aria-hidden="true" /><b>Upload plan sheet</b><span>Drag &amp; drop or click to upload<br />.xlsx / .csv (max 5 MB)</span><span className="cu-btn cu-btn-primary">Upload .xlsx / .csv</span>
@@ -70,7 +70,7 @@ function Home({ data, s, months, setMonths }) {
               ) : <p className="pt-muted">No uploads yet. Your {plans.live.length} live plans are listed under Plans.</p>}
             </div>
           </div>
-        </Card>
+        </Card>}
       </div>
       <div className="pt-row pt-row-tip2">
         <Card title="Installations this week" Icon={CalendarDays} action={<More href="/tip/bookings">View all installs</More>}>

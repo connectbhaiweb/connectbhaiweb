@@ -206,6 +206,12 @@ export class UsersService {
   private async removePartner(u: { id: bigint | number; phone: string }) {
     const id = Number(u.id);
     await this.prisma.$transaction(async (tx) => {
+      // a booked lead loses its installation with this TIP: put it back to follow-up tomorrow, or nobody could book it again
+      const stuck = await tx.lead.findMany({ where: { tip_user_id: id, status: 'scheduled' }, select: { id: true } });
+      if (stuck.length) {
+        await tx.lead.updateMany({ where: { id: { in: stuck.map((l) => l.id) } }, data: { status: 'followup', followup_at: new Date(Date.now() + 86_400_000) } });
+        await tx.leadEvent.createMany({ data: stuck.map((l) => ({ lead_id: l.id, actor_user_id: null, event_type: 'status_changed', from_status: 'scheduled' as const, to_status: 'followup' as const, note: 'The installer was removed' })) });
+      }
       // leads and their history stay; they just lose this partner
       await tx.lead.updateMany({ where: { brought_by_user_id: id }, data: { brought_by_user_id: null } });
       await tx.lead.updateMany({ where: { tip_user_id: id }, data: { tip_user_id: null } });

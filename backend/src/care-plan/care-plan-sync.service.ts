@@ -89,7 +89,16 @@ export class CarePlanSyncService implements OnModuleInit, OnModuleDestroy {
     return devices.map((d) => (rows.has(d.id) ? { ...d, ...rows.get(d.id) } : d));
   }
 
-  private activeDevices() { return this.prisma.carePlanDevice.findMany({ where: { is_active: true, lead: { care_plan: true } }, take: 500 }); }
+  /** Every active modem, read in pages of 500 so a fleet over 500 is not cut off. */
+  private async activeDevices() {
+    const all: Awaited<ReturnType<PrismaService['carePlanDevice']['findMany']>> = [];
+    for (let after = 0n; ; ) {
+      const page = await this.prisma.carePlanDevice.findMany({ where: { is_active: true, lead: { care_plan: true }, id: { gt: after } }, orderBy: { id: 'asc' }, take: 500 });
+      all.push(...page);
+      if (page.length < 500) return all;
+      after = page[page.length - 1].id;
+    }
+  }
 
   private async inBatches(devices: Linkable[], read: (d: Linkable) => Promise<unknown>) {
     let ok = 0, failed = 0;

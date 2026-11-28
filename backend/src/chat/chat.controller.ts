@@ -36,7 +36,7 @@ export class ChatController {
         tip: { select: { id: true, name: true, phone: true } }, dsa: { select: { id: true, name: true, phone: true } } },
     });
     const supportIds = u.role === 'admin'
-      ? (await this.prisma.chatMessage.findMany({ where: { thread_type: 'support' }, distinct: ['thread_id'], select: { thread_id: true }, take: 100 })).map((r) => Number(r.thread_id))
+      ? (await this.prisma.chatMessage.groupBy({ by: ['thread_id'], where: { thread_type: 'support' }, _max: { id: true }, orderBy: { _max: { id: 'desc' } }, take: 100 })).map((r) => Number(r.thread_id))   // the 100 most recently active support chats
       : [u.id];
     const supportUsers = supportIds.length ? await this.prisma.user.findMany({ where: { id: { in: supportIds } }, select: { id: true, name: true, role: true, phone: true } }) : [];
     const rows: { type: 'lead' | 'support'; id: number }[] = [...leads.map((l) => ({ type: 'lead' as const, id: Number(l.id) })), ...supportIds.map((id) => ({ type: 'support' as const, id }))];

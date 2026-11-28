@@ -42,6 +42,7 @@ describe('CarePlanSyncService', () => {
   it('only asks for active Care Plan devices', async () => {
     const { svc, findMany } = make();
     await svc.pollAll();
-    expect(findMany.mock.calls[0][0].where).toEqual({ is_active: true, lead: { care_plan: true } });
+    expect(findMany.mock.calls[0][0].where).toEqual({ is_active: true, lead: { care_plan: true }, id: { gt: 0n } });   // read in pages of 500 by id
+    expect(findMany.mock.calls[0][0].take).toBe(500);
   });
 });

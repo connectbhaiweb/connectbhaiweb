@@ -21,7 +21,6 @@ import { openConfirm } from './dialogs';
 const KIND_NAME: Record<string, string> = { registration_fee: 'Registration fee', platform_fee: 'Platform fee', customer_payment: 'Customer payment', other: 'Other' };
 const CH_TONE: Record<string, Tone> = { due: 'warn', paid: 'ok', failed: 'bad', cancelled: 'grey', waived: 'grey' };
 /* The website's placeholder rates (frontend/src/lib/connectbhai/rates.js). The real GST and TDS are charged by the server. */
-const GST_RATE = 0.18;
 const TDS_RATE = 0.1;
 const FILTERS = ['due', 'paid', 'failed', 'waived', 'all'] as const;
 type Money = { due: number; collected: Record<string, number>; by_kind: Record<string, number> };
@@ -38,8 +37,8 @@ function Kpi({ label, value, sub }: { label: string; value: string; sub?: string
   );
 }
 
-function Breakdown({ title, sub, base }: { title: string; sub: string; base: number }) {
-  const gst = base * GST_RATE;
+function Breakdown({ title, sub, base, gstPct }: { title: string; sub: string; base: number; gstPct: number }) {
+  const gst = (base * gstPct) / 100;
   const tds = base * TDS_RATE;
   const row = (k: string, v: number, neg?: boolean, strong?: boolean) => (
     <Row wrap={false} style={{ justifyContent: 'space-between', borderTopWidth: strong ? 2 : 1, borderTopColor: colors.line, paddingTop: 6 }}>
@@ -52,7 +51,7 @@ function Breakdown({ title, sub, base }: { title: string; sub: string; base: num
       <T f="display" s={17} w={700}>{title}</T>
       <T s={13} c={colors.muted}>{sub}</T>
       {row('Subtotal', base)}
-      {row(`GST (${Math.round(GST_RATE * 100)}%)`, gst)}
+      {row(`GST (${gstPct}%)`, gst)}
       {row(`TDS (${Math.round(TDS_RATE * 100)}%)`, tds, true)}
       {row('Net payable', base + gst - tds, false, true)}
     </Card>
@@ -192,12 +191,13 @@ export default function Billing({ go }: { go: (tab: string) => void }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('due');
   const [tick, setTick] = useState(0);
   const { data, error, loading, reload, refresh, refreshing } = useLoad(async () => {
-    const [m, d, n] = await Promise.all([
+    const [m, d, n, st] = await Promise.all([
       API.money({ months: 1 }) as unknown as Promise<Money>,
       API.dashboard({ months: 1 }) as unknown as Promise<{ tip_fee_base: number; commission: { pending: number; approved: number; paid: number } }>,
       Promise.all(FILTERS.map((k) => API.pageCharges({ status: k, limit: 1 }).then((r) => [k, r.total] as const))),
+      API.getSettings(),
     ]);
-    return { m, tipBase: d.tip_fee_base || 0, dsaBase: (d.commission.pending || 0) + (d.commission.approved || 0) + (d.commission.paid || 0), n: Object.fromEntries(n) as Record<string, number> };
+    return { m, gstPct: Number(st.gst_percent) || 18, tipBase: d.tip_fee_base || 0, dsaBase: (d.commission.pending || 0) + (d.commission.approved || 0) + (d.commission.paid || 0), n: Object.fromEntries(n) as Record<string, number> };
   }, []);
   const bump = () => {
     setTick((x) => x + 1);
@@ -231,8 +231,8 @@ export default function Billing({ go }: { go: (tab: string) => void }) {
         <T s={13} c={colors.muted}>Create a charge for a TIP or customer. They get a WhatsApp message and can pay online with UPI, card or net banking through Razorpay.</T>
         <Button testID="charge-new" small label="Create charge" onPress={() => overlay.open(<NewCharge onDone={bump} />, 'charge-new')} />
       </Card>
-      <Breakdown title="TIP fees: GST / TDS" sub="Registration and platform fees charged to TIPs (excluding waived/cancelled)." base={data.tipBase} />
-      <Breakdown title="DSA payouts: GST / TDS" sub="Commission owed to DSA agents (excluding rejected)." base={data.dsaBase} />
+      <Breakdown title="TIP fees: GST / TDS" sub="Registration and platform fees charged to TIPs (excluding waived/cancelled)." base={data.tipBase} gstPct={data.gstPct} />
+      <Breakdown title="DSA payouts: GST / TDS" sub="Commission owed to DSA agents (excluding rejected)." base={data.dsaBase} gstPct={data.gstPct} />
       <Row gap={6}>
         {FILTERS.map((k) => (
           <Chip key={k} selected={filter === k} label={`${k[0].toUpperCase() + k.slice(1)} (${n[k] ?? 0})`} onPress={() => setFilter(k)} />
