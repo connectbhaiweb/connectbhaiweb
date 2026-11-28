@@ -61,7 +61,7 @@ export const FAQ_ITEMS: [string, string, string][] = [
  [
   "Installation",
   "How long does installation take?",
-  "Installation is done the same day. After you request a connection, an assigned TIP calls you and books the visit. Every step (assigned, contacted, booked, installed) is updated in your dashboard, so you always see where it stands."
+  "Installation is done the same day. After you request a connection, an assigned agent (DSA) calls you and books the visit. Every step (assigned, contacted, booked, installed) is updated in your dashboard, so you always see where it stands."
  ],
  [
   "Router & speed",

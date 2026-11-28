@@ -8,7 +8,7 @@ export default function Page() {
     <LegalPage title="Shipping Policy" updated="Last updated: 14 November 2026">
       <p>Connect Bhai sells connections, not parcels. Most orders need no shipping.</p>
       <h2>Installation</h2>
-      <p>After you request a connection, a TIP partner calls you and visits your address. Installation is done the same day.</p>
+      <p>After you request a connection, an agent (DSA) calls you and a TIP partner visits your address. Installation is done the same day.</p>
       <h2>Equipment</h2>
       <p>If your plan includes a router or other equipment, the installer brings it and sets it up at your address. Equipment is not sent by courier.</p>
       <h2>Service area</h2>

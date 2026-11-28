@@ -52,7 +52,7 @@ export function RequestDone({ reference, phone }: { reference: string; phone: st
       <T c={colors.muted} center>Your request number is</T>
       <T f="mono" s={22} w={600} c={colors.blue} raw testID="request-ref">{reference}</T>
       <T c={colors.muted} center>
-        {'An assigned TIP will call you on '}
+        {'An assigned agent (DSA) will call you on '}
         <T w={700} c={colors.muted} raw>{phone}</T>
         {'. '}
         {customer ? 'Track every step in your dashboard.' : ''}
@@ -117,7 +117,7 @@ export function RequestDialog({ plan: p, product, pin, area, onDone }: Context) 
       pincode: !isPin(d.pincode) ? 'Enter a valid 6-digit PIN code.' : '',
       address: p && d.address.length < 5 ? 'Enter your installation address.' : '',
       date: v.date && v.date < todayISO() ? 'Choose today or a future date.' : '',
-      consent: !v.consent ? 'Please agree so a TIP can contact you.' : '',
+      consent: !v.consent ? 'Please agree so an agent (DSA) can contact you.' : '',
     });
     if (ok) submit({ ...d, preferred_date: v.date, plan_id: p?.id });
   };
@@ -125,7 +125,7 @@ export function RequestDialog({ plan: p, product, pin, area, onDone }: Context) 
   return (
     <View style={{ gap: 12 }}>
       <DialogTitle title={p ? (product === 'ott' ? 'Get this OTT pack' : air ? 'Book Air Fiber' : 'Request this connection') : 'Request a callback'} />
-      {p ? <PlanSummaryBox p={p} /> : <T c={colors.muted}>{`Share your details and a TIP will call you to help choose${product !== 'broadband' ? ' ' + PRODUCT_NAME[product] : ' a plan'}.`}</T>}
+      {p ? <PlanSummaryBox p={p} /> : <T c={colors.muted}>{`Share your details and an agent (DSA) will call you to help choose${product !== 'broadband' ? ' ' + PRODUCT_NAME[product] : ' a plan'}.`}</T>}
       {air ? <Notice info text="Air Fiber uses a small outdoor unit and an indoor Wi-Fi router. The installer checks the signal at your home before installing." /> : null}
       <Input label="Full name" value={v.name} onChangeText={(x) => set('name', x)} error={e.name} autoComplete="name" />
       <Input label="Mobile number" value={v.phone} onChangeText={(x) => set('phone', normPhone(x).slice(0, 12))} error={e.phone} keyboardType="phone-pad" maxLength={16} autoComplete="tel" />
@@ -196,7 +196,7 @@ export function SimDialog({ plan: p, pin, onDone }: { plan: Plan; pin: string; o
       phone: !isPhone(d.phone) ? 'Enter a valid 10-digit mobile number.' : '',
       email: d.email && !isEmail(d.email) ? 'Enter a valid email.' : '',
       pincode: !isPin(d.pincode) ? 'Enter a valid 6-digit PIN code.' : '',
-      consent: !v.consent ? 'Please agree so a TIP can contact you.' : '',
+      consent: !v.consent ? 'Please agree so an agent (DSA) can contact you.' : '',
     });
     if (ok) submit({ ...d, plan_id: p.id, sim });
   };

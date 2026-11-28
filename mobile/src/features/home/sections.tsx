@@ -73,7 +73,7 @@ export function CareCard() {
 const STEPS = [
   [Search, '01 / Compare', 'Search your PIN code', 'See only the plans that are actually offered in your area, with speed, price, data and OTT/TV benefits.'],
   [Tick, '02 / Choose', 'Request a connection', 'Pick a plan and share your details. You get a request number immediately.'],
-  [Wifi, '03 / Connect', 'Track installation', 'An assigned TIP calls you, books the installation and updates every step in your dashboard.'],
+  [Wifi, '03 / Connect', 'Track installation', 'An assigned agent (DSA) calls you, books the installation and updates every step in your dashboard.'],
   [Heart, '04 / Care', 'Stay looked after', 'Check your modem status, restart it and change your Wi-Fi from your dashboard, and raise a ticket whenever you need help.'],
 ] as const;
 

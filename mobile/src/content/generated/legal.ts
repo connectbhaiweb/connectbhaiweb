@@ -121,7 +121,7 @@ export const LEGAL: Record<string, { title: string; updated: string; blocks: Leg
     "h": "Installation"
    },
    {
-    "p": "After you request a connection, a TIP partner calls you and visits your address. Installation is done the same day."
+    "p": "After you request a connection, an agent (DSA) calls you and a TIP partner visits your address. Installation is done the same day."
    },
    {
     "h": "Equipment"
