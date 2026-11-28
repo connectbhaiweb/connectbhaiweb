@@ -42,7 +42,7 @@ async function loadDevices(API) {
 }
 
 export function CarePlanCard({ role }) {
-  const { data, error, reload } = useDashData(role, loadDevices);
+  const { data, error, reload } = useDashData(role, loadDevices, own);
   const d = data ? data.devices : null, on = d ? d.filter(x => x.status === "online").length : 0;
   return (
     <Card title="Care plan" Icon={ShieldCheck} className="cp-card" action={<More href={hrefOf(role, "careplan")}>View all</More>}>

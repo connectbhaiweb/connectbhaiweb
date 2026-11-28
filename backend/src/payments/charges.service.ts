@@ -37,15 +37,16 @@ export class ChargesService {
       if (ch.status === 'paid' || ch.status === 'waived') return { charge: ch, applied: false };
       if (ch.status === 'cancelled' || ch.status === 'refunded') throw new BadRequestException(`Charge is ${ch.status}`);
       const now = new Date();
-      const charge = await tx.charge.update({
-        where: { id },
+      const flipped = await tx.charge.updateMany({
+        where: { id, status: { in: ['pending', 'failed'] } },
         data: {
           status: how.status, pay_mode: how.pay_mode, razorpay_payment_id: how.razorpay_payment_id, razorpay_signature: how.razorpay_signature,
           offline_reference: how.offline_reference, recorded_by: how.recorded_by, paid_at: now,
           invoice_no: how.status === 'paid' ? `CB-INV-${String(id).padStart(6, '0')}` : null,
         },
-        include: { charge_leads: true },
       });
+      const charge = await tx.charge.findUniqueOrThrow({ where: { id }, include: { charge_leads: true } });
+      if (flipped.count === 0) return { charge, applied: false };   // a parallel webhook / verify call settled it first
       if (charge.kind === 'tip_care_plan_fee') {
         const ids = charge.charge_leads.map((c) => c.lead_id);
         await tx.lead.updateMany({ where: { id: { in: ids } }, data: { care_plan: true, care_plan_at: now } });

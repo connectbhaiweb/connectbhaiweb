@@ -1,7 +1,7 @@
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.connectbhai.com").replace(/\/+$/, "");
 const IS_PRODUCTION = process.env.NEXT_PUBLIC_ENV === "production";
 const OLD_HOSTS = ["connectbhai.in", "www.connectbhai.in"];
-const PRIVATE_ROUTES = "/(my|dsa|tip|admin)";
+const PRIVATE_ROUTES = "/(my|dsa|tip|admin|ui-kit)";
 const NOINDEX = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
 /* Safe-by-default security headers. No CSP on purpose: the legacy views and payment scripts need a tested policy first.
    HSTS is production only, so a staging host without HTTPS is not locked out. */

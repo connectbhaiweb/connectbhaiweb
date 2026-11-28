@@ -106,7 +106,7 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
   const LS = { new: "new", contacted: "contacted", followup: "follow_up", scheduled: "booked", installed: "installed", lost: "lost", cancelled: "lost" };
   const LSBACK = { follow_up: "followup" };
   // UI status -> /leads query. "new" = nobody assigned yet; "assigned" = still new on the server but has a DSA or TIP
-  const leadStatusQuery = st => st === "assigned" ? { status: "new", assigned: 1 } : st === "new" ? { status: "new", unassigned: 1 } : { status: LSBACK[st] || (st === "booked" ? "scheduled" : st) };
+  const leadStatusQuery = st => st === "lost" ? { statuses: "lost,cancelled" } : st === "assigned" ? { status: "new", assigned: 1 } : st === "new" ? { status: "new", unassigned: 1 } : { status: LSBACK[st] || (st === "booked" ? "scheduled" : st) };
   // server notes "dsa_user_id=5 (was 3)", "dsa removed (was 3)", "tip_user_id=7" -> words a customer can read
   const assignNote = n => /^dsa removed/.test(n || "") ? { to: null, note: "Agent removed" } : /^dsa_user_id=/.test(n || "") ? { to: "assigned", note: "Agent assigned" } : { to: "assigned", note: "Installer assigned" };
   const mapLead = l => {
@@ -353,7 +353,9 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
     async adminBookings() { need("admin"); return this.bookingsWithDevices(); },
     async createBooking(leadId, date) {
       if (!date) fail("Choose a date.");
-      const when = new Date(date + "T18:00:00"); if (when.getTime() < Date.now()) fail("Choose today or a future date.");
+      const t = new Date(), today = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
+      if (date < today) fail("Choose today or a future date.");
+      const when = new Date(Math.max(new Date(date + "T18:00:00").getTime(), Date.now() + 60000));   // today after 18:00 books for the next minute
       const b = await post("/bookings", { lead_id: Number(leadId), scheduled_at: when.toISOString() }); return "BK-" + String(b.id).padStart(6, "0");
     },
     async updateBookingStatus(id, status, connRef, ont) {
@@ -399,7 +401,7 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
     async setCommission(id, status) { need("admin"); await post(`/commissions/${id}/${status === "approved" ? "approve" : "cancel"}`); return true; },
     async recordPayment(partnerId, ids, method, reference) {
       need("admin"); if (!(reference || "").trim()) fail("Enter the payment reference (UTR / cheque no.).");
-      const mode = ["upi", "bank", "cash", "other"].includes(method) ? method : "other"; let total = 0;
+      const m = method === "bank_transfer" ? "bank" : method, mode = ["upi", "bank", "cash", "other"].includes(m) ? m : "other"; let total = 0;
       for (const id of ids) { const c = await post(`/commissions/${id}/pay`, { mode, reference: reference.trim() }); total += num(c.amount) || 0; }
       return { id: S(Date.now()), partner_id: S(partnerId), amount: total, method: mode, reference: reference.trim(), paid_at: new Date().toISOString() };
     },
@@ -544,7 +546,9 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
     async deviceAction(bookingId, action, p) {
       const d = await deviceFor(bookingId); p = p || {};
       if (action === "wifi" && !(p.ssid || p.password)) fail("Enter a new Wi-Fi name, a new password, or both.");
-      await post(`/care-plan/devices/${d.id}/actions`, { action: action === "wifi" ? "change_wifi" : action, params: action === "wifi" ? { ssid: p.ssid || undefined, password: p.password || undefined } : undefined });
+      // the API needs a name for every Wi-Fi change: a password-only change keeps the current name
+      const ssid = action === "wifi" ? (p.ssid || (mapDevice(await get("/care-plan/devices/" + d.id)).ssid || undefined)) : undefined;
+      await post(`/care-plan/devices/${d.id}/actions`, { action: action === "wifi" ? "change_wifi" : action, params: action === "wifi" ? { ssid, password: p.password || undefined } : undefined });
       return mapDevice((await get("/care-plan/devices/" + d.id)));
     },
     async deviceLog(bookingId) { const d = await deviceFor(bookingId); const x = await get("/care-plan/devices/" + d.id); return (x.actions || []).slice(0, 6).map(a => ({ id: S(a.id), booking_id: S(bookingId), action: a.action === "change_wifi" ? "wifi" : a.action, detail: a.detail || a.error || null, by_name: a.actor ? a.actor.name : "System", status: a.status || "done", error: a.error || null, simulated: true, created_at: a.created_at })); },

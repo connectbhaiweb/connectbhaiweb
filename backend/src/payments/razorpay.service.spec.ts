@@ -20,6 +20,10 @@ describe('RazorpayService', () => {
     expect(s.verifyPayment('order_1', 'pay_2', sig)).toBe(false);
     expect(s.verifyPayment('order_1', 'pay_1', 'bad')).toBe(false);
   });
+  it('a key id without its secret never verifies a payment (no public mock secret)', () => {
+    const s = svc({ APP_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_x' });
+    expect(() => s.verifyPayment('order_1', 'pay_1', hmacSha256('mock-secret', 'order_1|pay_1'))).toThrow(ServiceUnavailableException);
+  });
   it('verifies webhook signatures over the raw body and rejects when no secret is set', () => {
     const s = svc({ RAZORPAY_WEBHOOK_SECRET: 'wh' });
     const body = Buffer.from('{"event":"payment.captured"}');

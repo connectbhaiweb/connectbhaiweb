@@ -67,7 +67,11 @@ export const envValidationSchema = Joi.object({
 })
   .unknown(true)
   .custom((v, helpers) => {
+    // every production safeguard below keys off APP_ENV, which defaults to 'development': refuse a production process that left it unset
+    if (v.NODE_ENV === 'production' && v.APP_ENV === 'development') return helpers.message({ custom: 'APP_ENV must be set to production (or staging) when NODE_ENV=production' } as any);
+    if (v.RAZORPAY_KEY_ID && !v.RAZORPAY_KEY_SECRET) return helpers.message({ custom: 'RAZORPAY_KEY_SECRET is required when RAZORPAY_KEY_ID is set' } as any);
     if (v.APP_ENV === 'production') {
+      if (v.RAZORPAY_KEY_ID && !v.RAZORPAY_WEBHOOK_SECRET) return helpers.message({ custom: 'RAZORPAY_WEBHOOK_SECRET is required in production when Razorpay is on' } as any);
       if (/change-me/i.test(v.JWT_SECRET) || /change-me/i.test(v.JWT_REFRESH_SECRET)) return helpers.message({ custom: 'JWT secrets must be changed in production' } as any);
       if (/^0+$/.test(v.DATA_ENCRYPTION_KEY)) return helpers.message({ custom: 'DATA_ENCRYPTION_KEY must be set in production' } as any);
       if (v.SEED_ADMIN_PASSWORD === 'Admin@12345') return helpers.message({ custom: 'SEED_ADMIN_PASSWORD must not be the default in production' } as any);

@@ -174,6 +174,7 @@ export class LeadsService {
   async changeStatus(id: number, d: LeadStatusDto, u: AuthUser) {
     const lead = await this.getScoped(id, u);
     if (u.role === 'customer' && d.status !== 'cancelled') throw new ForbiddenException('You can only cancel your own request');
+    if (u.role === 'tip' && lead.status === 'scheduled') throw new ForbiddenException('The installer completes a booked lead; the agent or admin changes its status');
     if (!TRANSITIONS[lead.status].includes(d.status)) throw new BadRequestException(`Cannot move a lead from ${lead.status} to ${d.status}`);
     if (d.status === 'lost' && !d.lost_reason) throw new BadRequestException('lost_reason is required');
     if (d.status === 'followup' && !d.followup_at) throw new BadRequestException('followup_at is required for a follow-up');

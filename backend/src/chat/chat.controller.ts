@@ -1,7 +1,7 @@
 import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma, ThreadType } from '@prisma/client';
-import { IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsInt, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthUser, CurrentUser } from '../common/decorators';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -10,7 +10,7 @@ import { ticketScope } from '../tickets/tickets.controller';
 
 class SendDto {
   @IsOptional() @IsString() @MaxLength(4000) body?: string;
-  @IsOptional() @IsString() @MaxLength(255) attachment_url?: string;
+  @IsOptional() @IsString() @MaxLength(255) @Matches(/^https:\/\//,{ message: 'attachment_url must be an https link' }) attachment_url?: string;
 }
 class AfterQuery { @IsOptional() @Type(() => Number) @IsInt() after?: number; }
 
@@ -71,10 +71,11 @@ export class ChatController {
   @Get(':type/:id/messages')
   async messages(@Param('type', new ParseEnumPipe(ThreadType)) type: ThreadType, @Param('id', ParseIntPipe) id: number, @Query() q: AfterQuery, @CurrentUser() u: AuthUser) {
     await this.assertAccess(type, id, u);
-    return this.prisma.chatMessage.findMany({
+    const rows = await this.prisma.chatMessage.findMany({
       where: { thread_type: type, thread_id: id, id: q.after ? { gt: q.after } : undefined },
-      orderBy: { id: 'asc' }, take: 200, include: { sender: { select: { id: true, name: true, role: true } } },
+      orderBy: { id: q.after ? 'asc' : 'desc' }, take: 200, include: { sender: { select: { id: true, name: true, role: true } } },
     });
+    return q.after ? rows : rows.reverse();   // no cursor: the newest 200, oldest first
   }
 
   @Post(':type/:id/messages')

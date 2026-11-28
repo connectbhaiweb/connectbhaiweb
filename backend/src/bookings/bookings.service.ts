@@ -168,7 +168,9 @@ export class BookingsService {
 
     const out = await this.prisma.$transaction(async (tx) => {
       const now = new Date();
-      const booking = await tx.booking.update({ where: { id }, data: { status: 'completed', completed_at: now, connection_id: d.connection_id, router_serial: d.router_serial, router_mac: d.router_mac, notes: d.notes ?? b.notes } });
+      const flipped = await tx.booking.updateMany({ where: { id, status: 'scheduled' }, data: { status: 'completed', completed_at: now, connection_id: d.connection_id.trim(), router_serial: d.router_serial?.trim().toUpperCase() || undefined, router_mac: d.router_mac, notes: d.notes ?? b.notes } });
+      if (flipped.count === 0) throw new ConflictException('Booking is already completed or cancelled');
+      const booking = await tx.booking.findUniqueOrThrow({ where: { id } });
       await tx.lead.update({ where: { id: lead.id }, data: { status: 'installed', installed_at: now, followup_at: null } });
       await this.leads.log(tx, lead.id, u.id, 'installed', { from: 'scheduled', to: 'installed' });
 

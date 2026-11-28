@@ -21,7 +21,12 @@ export class RazorpayService {
   private assertUsable() {
     if (this.isMock && this.cfg.get('APP_ENV') === 'production') throw new ServiceUnavailableException('Online payments are not configured');
   }
-  private get secret() { return this.keySecret || 'mock-secret'; }
+  /** The signing secret. The public 'mock-secret' is only for mock mode (no key id): a key id without its secret must never verify anything. */
+  private get secret() {
+    if (this.keySecret) return this.keySecret;
+    if (this.keyId) throw new ServiceUnavailableException('Online payments are not configured');
+    return 'mock-secret';
+  }
 
   async createOrder(amountRupees: number, receipt: string): Promise<GatewayOrder> {
     this.assertUsable();

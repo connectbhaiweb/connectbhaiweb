@@ -1,5 +1,5 @@
 import { fulltextIds, leadTextWhere } from '../common/utils/fulltext';
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, HttpCode, NotFoundException, Param, ParseIntPipe, Post, Query, RawBodyRequest, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Headers, HttpCode, Logger, NotFoundException, Param, ParseIntPipe, Post, Query, RawBodyRequest, Req } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -18,6 +18,7 @@ import { RazorpayService } from './razorpay.service';
 
 @ApiTags('payments') @Controller()
 export class PaymentsController {
+  private readonly logger = new Logger(PaymentsController.name);
   constructor(private prisma: PrismaService, private charges: ChargesService, private rzp: RazorpayService, private jwt: JwtService, private cfg: ConfigService, private settings: SettingsService, private notify: NotificationsService, private auth: AuthService) {}
 
   /** Payer or admin; or anyone holding the payment_token issued at TIP registration (they cannot log in before approval). */
@@ -70,7 +71,12 @@ export class PaymentsController {
     if (total <= 0) throw new BadRequestException('Nothing to pay');
     if (c.razorpay_order_id) return { charge_id: Number(c.id), order_id: c.razorpay_order_id, amount: Math.round(total * 100), currency: 'INR', key_id: this.cfg.get('RAZORPAY_KEY_ID') || 'mock', mock: this.rzp.isMock };
     const o = await this.rzp.createOrder(total, `charge_${id}`);
-    await this.prisma.charge.update({ where: { id }, data: { razorpay_order_id: o.id, pay_mode: 'razorpay' } });
+    // two taps at once both reach here: only the first saves its order, the second returns the saved one (the customer pays one order)
+    const saved = await this.prisma.charge.updateMany({ where: { id, razorpay_order_id: null }, data: { razorpay_order_id: o.id, pay_mode: 'razorpay' } });
+    if (saved.count === 0) {
+      const now = await this.load(id);
+      if (now.razorpay_order_id) return { charge_id: Number(now.id), order_id: now.razorpay_order_id, amount: Math.round(total * 100), currency: 'INR', key_id: this.cfg.get('RAZORPAY_KEY_ID') || 'mock', mock: this.rzp.isMock };
+    }
     return { charge_id: Number(c.id), order_id: o.id, amount: o.amount, currency: o.currency, key_id: o.key_id, mock: o.mock };
   }
 
@@ -110,7 +116,15 @@ export class PaymentsController {
       const pay = ev.payload?.payment?.entity;
       const orderId = pay?.order_id ?? ev.payload?.order?.entity?.id;
       const ch = orderId ? await this.prisma.charge.findUnique({ where: { razorpay_order_id: orderId } }) : null;
-      if (ch) await this.charges.settle(ch.id, { status: 'paid', pay_mode: 'razorpay', razorpay_payment_id: pay?.id });
+      if (ch) {
+        try {
+          await this.charges.settle(ch.id, { status: 'paid', pay_mode: 'razorpay', razorpay_payment_id: pay?.id });
+        } catch (e) {
+          // a charge cancelled or refunded while the customer was paying: answer 200 so Razorpay stops retrying, and leave a line for a manual refund
+          if (!(e instanceof BadRequestException)) throw e;
+          this.logger.error(`payment ${pay?.id} captured for charge ${ch.id} which is ${ch.status}: refund needed`);
+        }
+      }
     } else if (ev?.event === 'payment.failed') {
       const orderId = ev.payload?.payment?.entity?.order_id;
       if (orderId) await this.prisma.charge.updateMany({ where: { razorpay_order_id: orderId, status: 'pending' }, data: { status: 'failed' } });

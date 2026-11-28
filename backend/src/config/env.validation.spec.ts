@@ -28,6 +28,15 @@ describe('env validation', () => {
     expect(run({ APP_ENV: 'production', JWT_SECRET: 'change-me-change-me-change-me' }).error?.message).toMatch(/JWT secrets must be changed/);
     expect(run({ APP_ENV: 'production' }).error).toBeUndefined();
   });
+  it('a production process must not leave APP_ENV at its development default', () => {
+    expect(run({ NODE_ENV: 'production' }).error?.message).toMatch(/APP_ENV must be set/);
+    expect(run({ NODE_ENV: 'production', APP_ENV: 'staging' }).error).toBeUndefined();
+  });
+  it('a Razorpay key id needs its secret, and production also the webhook secret', () => {
+    expect(run({ RAZORPAY_KEY_ID: 'rzp_test_x' }).error?.message).toMatch(/RAZORPAY_KEY_SECRET is required/);
+    expect(run({ APP_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 's' }).error?.message).toMatch(/RAZORPAY_WEBHOOK_SECRET is required/);
+    expect(run({ APP_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 's', RAZORPAY_WEBHOOK_SECRET: 'w' }).error).toBeUndefined();
+  });
   it('rejects bad values', () => {
     expect(run({ PORT: 99999 }).error).toBeDefined();
   });

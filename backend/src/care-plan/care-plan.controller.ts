@@ -1,7 +1,8 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, ServiceUnavailableException, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
-import { IsIn, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsOptional, IsString, Length, MaxLength, ValidateNested } from 'class-validator';
 import { AuthUser, CurrentUser, Roles } from '../common/decorators';
 import { PageQuery, pageArgs, paged } from '../common/pagination';
 import { PrismaService } from '../common/prisma/prisma.service';
@@ -17,9 +18,13 @@ const STATUS_ONLY = 'This ONU reports Online / Offline only. Restart, Wi-Fi chan
 /** Tells the screens where a modem's status comes from: a 'zabbix' ONU gets no command buttons. */
 const withSource = <T extends Parameters<typeof isZabbixOnu>[0]>(d: T) => ({ ...d, source: isZabbixOnu(d) ? 'zabbix' as const : 'genieacs' as const });
 
+class WifiParamsDto {
+  @IsOptional() @IsString() @Length(1, 32) ssid?: string;
+  @IsOptional() @IsString() @Length(8, 63) password?: string;
+}
 class ActionDto {
   @IsIn(['reboot', 'change_wifi', 'factory_reset', 'refresh']) action: 'reboot' | 'change_wifi' | 'factory_reset' | 'refresh';
-  @IsOptional() @IsObject() params?: { ssid?: string; password?: string };
+  @IsOptional() @ValidateNested() @Type(() => WifiParamsDto) params?: WifiParamsDto;
 }
 class UpdateDeviceDto {
   @IsOptional() @IsString() @MaxLength(60) serial_number?: string;

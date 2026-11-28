@@ -17,7 +17,7 @@ function loadDir(API) {
   dir = Promise.resolve(API && API.pinDirectory ? API.pinDirectory() : []).then(rows => {
     // one row per area exactly as stored: "452010 · Vijay Nagar, Scheme 54, Scheme 78 · Indore"
     const seen = new Set();
-    return (rows || []).filter(r => /^\d{6}$/.test(String(r.pin || ""))).map(r => ({ pin: r.pin, label: (a => [a, r.city && !new RegExp("\\b" + r.city + "$", "i").test(a) ? r.city : ""].filter(Boolean).join(" · "))(String(r.area || "").trim()) }))
+    return (rows || []).filter(r => /^\d{6}$/.test(String(r.pin || ""))).map(r => ({ pin: r.pin, label: (a => [a, r.city && !new RegExp("\\b" + String(r.city).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i").test(a) ? r.city : ""].filter(Boolean).join(" · "))(String(r.area || "").trim()) }))
       .filter(r => { const k = r.pin + "|" + r.label.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
       .sort((x, y) => x.pin.localeCompare(y.pin));
   }).catch(() => { dir = null; return []; });

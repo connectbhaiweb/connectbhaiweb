@@ -1,5 +1,5 @@
-import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PageQuery } from '../common/pagination';
 
 export class CreateBookingDto {
@@ -13,7 +13,7 @@ export class UpdateBookingDto {
   @IsOptional() @IsString() @MaxLength(500) notes?: string;
 }
 export class CompleteBookingDto {
-  @IsString() @MaxLength(60) connection_id: string;
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value)) @IsString() @IsNotEmpty() @MaxLength(60) connection_id: string;
   @IsOptional() @IsString() @MaxLength(60) router_serial?: string;
   @IsOptional() @IsString() @MaxLength(20) router_mac?: string;
   @IsOptional() @IsString() @MaxLength(500) notes?: string;

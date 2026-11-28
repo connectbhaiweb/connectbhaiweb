@@ -9,7 +9,7 @@ import { fDate, fWhen, inr, mLabel, planName, planPrice } from "./stats";
 import { PagedBar, PagedFoot, usePaged } from "./paged";
 import { dashboard, fetchPage } from "@/lib/connectbhai/paging";
 
-const day = off => { const d = new Date(); d.setHours(0, 0, 0, 0); return new Date(+d + off * 864e5).toISOString().slice(0, 10); };
+const day = off => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };   // the local day, not the UTC day
 async function load(API) {   // KPIs and charts come from the server's aggregates; only this week's installs and three open tickets are fetched as rows
   const [stats, partner, plans, settings, threads, week, tix] = await Promise.all([dashboard(API, "tip", { months: 12 }), API.myPartner(),
     API.tipPlans().catch(() => ({ live: [], mine: [] })), API.getSettings(), API.myThreads().catch(() => []),
