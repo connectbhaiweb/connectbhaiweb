@@ -19,6 +19,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "ts-node --transpile-only prisma/seed.ts",
+    "db:seed:review": "ts-node --transpile-only prisma/seed-review.ts",
     "db:reset": "prisma migrate reset --force",
     "db:guide": "node scripts/demo-guide.js",
     "logos:upload": "node scripts/upload-logos.js",

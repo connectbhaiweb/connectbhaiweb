@@ -99,7 +99,7 @@ describe('partner registration & approval', () => {
     try {
       const body = partner('dsa');
       await c.http().post(`${P}/partners/register`).send(body).expect(400);   // no code
-      await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '123456' }).expect(400);   // a code was never sent to this number
+      await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '123456' }).expect(401);   // a code was never sent to this number
       await c.http().post(`${P}/auth/otp/request`).send({ phone: body.phone }).expect(200);
       await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '000000' }).expect(401);
       await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '123456' }).expect(201);
