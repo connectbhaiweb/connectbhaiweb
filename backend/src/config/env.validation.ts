@@ -34,6 +34,8 @@ export const envValidationSchema = Joi.object({
 
   DATA_ENCRYPTION_KEY: Joi.string().hex().length(64).required(),
 
+  /** DSA / TIP sign-up needs a WhatsApp code for the phone. Unset = on in production and staging, off elsewhere. */
+  PARTNER_SIGNUP_OTP: Joi.boolean(),
   RAZORPAY_KEY_ID: Joi.string().allow('').default(''),
   RAZORPAY_KEY_SECRET: Joi.string().allow('').default(''),
   RAZORPAY_WEBHOOK_SECRET: Joi.string().allow('').default(''),

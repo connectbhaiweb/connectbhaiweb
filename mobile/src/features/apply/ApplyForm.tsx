@@ -9,8 +9,8 @@ import type { PartnerApplication } from '../../lib/api/rest';
 import type { City, Settings, Upload } from '../../lib/api/types';
 import { errMsg, isEmail, normPhone, useForm } from '../../lib/forms';
 import { Input, Select } from '../../ui/forms';
-import { BigTick, Button, Card, Notice, Skeleton } from '../../ui/kit';
-import { useOverlay } from '../../ui/overlay';
+import { BigTick, Button, Card, Notice, Row, Skeleton } from '../../ui/kit';
+import { DialogTitle, useGuard, useOverlay } from '../../ui/overlay';
 import { PinInput } from '../../ui/pinInput';
 import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
@@ -44,6 +44,37 @@ function Registered() {
       <T f="display" s={20} w={700} center>Registration received</T>
       <T c={colors.muted} center>Admin will verify your details and contact you on WhatsApp.</T>
       <Button label="Done" onPress={overlay.close} style={{ alignSelf: 'center' }} />
+    </View>
+  );
+}
+
+/** Confirms the mobile number with a WhatsApp code before the application is sent (nobody can register a number they cannot receive on). */
+function PhoneCode({ phone, onVerified }: { phone: string; onVerified: (code: string) => void }) {
+  const overlay = useOverlay();
+  const [busy, guard] = useGuard();
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const send = () =>
+    guard(async () => {
+      await API.sendOtp(phone);
+      setSent(true);
+    });
+  const verify = () => {
+    if (!/^\d{4,8}$/.test(code.trim())) return setError('Enter the code sent on WhatsApp.');
+    overlay.close();
+    onVerified(code.trim());
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <DialogTitle title="Confirm your mobile number" />
+      <T c={colors.muted} style={{ marginTop: -8 }}>{sent ? 'We sent a 6-digit code on WhatsApp to ' : 'We will send a 6-digit code on WhatsApp to '}<T c={colors.muted} w={700} raw>{'+91 ' + phone}</T>{'. Enter it to submit your application.'}</T>
+      {sent ? <Input testID="apply-otp" label="WhatsApp code" value={code} onChangeText={(x) => { setCode(x.replace(/\D/g, '').slice(0, 8)); setError(''); }} error={error} keyboardType="number-pad" maxLength={8} /> : null}
+      <Row>
+        {sent ? <Button testID="apply-otp-verify" label="Verify and submit" busy={busy} onPress={verify} /> : <Button testID="apply-otp-send" label="Send code" busy={busy} onPress={send} />}
+        {sent ? <Button label="Send again" variant="ghost" busy={busy} onPress={send} /> : null}
+        <Button label="Cancel" variant="ghost" onPress={overlay.close} />
+      </Row>
     </View>
   );
 }
@@ -99,6 +130,7 @@ export function ApplyForm({ cities, city }: { cities: City[]; city: string }) {
       overlay.toast('Please check the highlighted fields.', true);
       return;
     }
+    const proceed = (otp: string) => {
     setBusy(true);
     overlay.open(<Received name={d.name} tip={d.type === 'tip'} />);
     (async () => {
@@ -115,7 +147,7 @@ export function ApplyForm({ cities, city }: { cities: City[]; city: string }) {
         } catch (err) {
           if (!/not configured/i.test((err as Error).message || '')) throw err; // local development without file storage: continue without files
         }
-        const application: PartnerApplication = { ...d, documents: Object.keys(documents).length ? documents : undefined };
+        const application: PartnerApplication = { ...d, otp_code: otp, documents: Object.keys(documents).length ? documents : undefined };
         const r = await API.applyPartner(application);
         reset();
         setDocs(NO_DOCS);
@@ -130,6 +162,8 @@ export function ApplyForm({ cities, city }: { cities: City[]; city: string }) {
         setBusy(false);
       }
     })();
+    };
+    overlay.open(<PhoneCode phone={d.phone} onVerified={proceed} />, 'apply-otp');
   };
 
   const field = (k: string, label: string, more: Partial<React.ComponentProps<typeof Input>> = {}) => (

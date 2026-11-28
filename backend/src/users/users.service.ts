@@ -43,6 +43,13 @@ export class UsersService {
     if (!phone) throw new BadRequestException('Enter a valid 10-digit mobile number');
     await this.assertPhoneFree(phone);
     if (d.role === 'tip' && !d.business_name) throw new BadRequestException('business_name is required for TIP');
+    // nobody can register a number they cannot receive a code on (default: on in production and staging; PARTNER_SIGNUP_OTP overrides)
+    const flag = this.cfg.get('PARTNER_SIGNUP_OTP');
+    const otpOn = flag === undefined || flag === '' ? ['production', 'staging'].includes(String(this.cfg.get('APP_ENV'))) : flag === true || flag === 'true';
+    if (otpOn) {
+      if (!d.otp_code) throw new BadRequestException('Confirm your mobile number with the code sent on WhatsApp');
+      await this.auth.consumeCode(phone, d.otp_code.trim(), 'login');
+    }
     // KYC documents: when Cloudinary is configured all three are required, and each must be a genuine upload from our KYC folder
     const docs: Record<string, any> = {};
     for (const [k, label] of [['aadhaar', 'Aadhaar'], ['pan', 'PAN card'], ['bank_proof', 'bank proof']] as const) {

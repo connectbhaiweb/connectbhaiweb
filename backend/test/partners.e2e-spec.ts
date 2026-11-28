@@ -94,6 +94,19 @@ describe('partner registration & approval', () => {
     const login = await c.http().post(`${P}/auth/otp/verify`).send({ phone: user.phone, role: 'tip', code: '123456' }).expect(200);
     expect(login.body.user.partner_code).toBe(user.partner_code);
   });
+  it('with PARTNER_SIGNUP_OTP on, sign-up needs the WhatsApp code of that number', async () => {
+    process.env.PARTNER_SIGNUP_OTP = 'true';
+    try {
+      const body = partner('dsa');
+      await c.http().post(`${P}/partners/register`).send(body).expect(400);   // no code
+      await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '123456' }).expect(400);   // a code was never sent to this number
+      await c.http().post(`${P}/auth/otp/request`).send({ phone: body.phone }).expect(200);
+      await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '000000' }).expect(401);
+      await c.http().post(`${P}/partners/register`).send({ ...body, otp_code: '123456' }).expect(201);
+    } finally {
+      delete process.env.PARTNER_SIGNUP_OTP;
+    }
+  });
   it('admin can waive the onboarding charge, then approve', async () => {
     const reg = await c.http().post(`${P}/partners/register`).send(partner('tip')).expect(201);
     await c.http().post(`${P}/charges/${reg.body.charge.id}/waive`).set(bearer(a.admin)).expect(200);

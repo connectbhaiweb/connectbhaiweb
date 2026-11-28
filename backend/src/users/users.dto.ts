@@ -22,6 +22,8 @@ export class RegisterPartnerDto {
   @IsIn(['dsa', 'tip']) role: 'dsa' | 'tip';
   @IsString() @MinLength(2) @MaxLength(120) name: string;
   @IsString() phone: string;
+  /** the code sent to this number (POST /auth/otp/request); required when PARTNER_SIGNUP_OTP is on */
+  @IsOptional() @IsString() @MaxLength(8) otp_code?: string;
   @IsOptional() @IsEmail() email?: string;
   @IsString() @MinLength(5) @MaxLength(255) address: string;
   @Matches(/^[1-9]\d{5}$/) pincode: string;

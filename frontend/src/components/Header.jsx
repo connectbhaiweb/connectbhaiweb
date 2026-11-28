@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import Logo from "./Logo";
 import LangToggle from "./LangToggle";
 import { subscribe, getSnapshot, getServerSnapshot } from "@/lib/connectbhai/runtime";
-import { ROLE_HOME, ROLE_NAME, ROLE_NAV_LABEL, initials, viewFromPath } from "@/lib/connectbhai/shared";
+import { ROLE_HOME, ROLE_NAME, ROLE_NAV_LABEL, initials, pathFor, viewFromPath } from "@/lib/connectbhai/shared";
 
 /* Sticky header. Navigation buttons keep the original data-go attributes; the delegated click handler turns them into
    router navigation (it also closes any open modal, exactly like the original site). */
@@ -30,7 +30,7 @@ export default function Header() {
         </button>
         <nav className="topnav" id="topnav" aria-label="Main">
           {nav.map(([v, label]) => (
-            <button key={v} type="button" data-go={v} aria-current={view === v ? "page" : undefined}>{label}</button>
+            <a key={v} href={pathFor(v)} data-go={v} aria-current={view === v ? "page" : undefined}>{label}</a>
           ))}
         </nav>
         <div className="acts" id="topacts">
@@ -58,7 +58,7 @@ export default function Header() {
       </div>
       <nav id="mnav" className="mnav" aria-label="Mobile" hidden={!open} onClick={() => setOpenAt(null)}>
         {nav.map(([v, label]) => (
-          <button key={v} type="button" data-go={v} aria-current={view === v ? "page" : undefined}>{label}</button>
+          <a key={v} href={pathFor(v)} data-go={v} aria-current={view === v ? "page" : undefined}>{label}</a>
         ))}
       </nav>
     </header>

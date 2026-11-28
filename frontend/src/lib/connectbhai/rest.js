@@ -241,7 +241,7 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
       return { lead_id: S(l.id), ref_code: l.ref_code };
     },
     async applyPartner(f) {
-      const d = await post("/partners/register", { role: f.type, name: f.name.trim(), phone: f.phone, email: f.email || undefined, address: f.address, pincode: f.pincode, city_id: N(f.city_id), business_name: f.firm || undefined,
+      const d = await post("/partners/register", { role: f.type, name: f.name.trim(), phone: f.phone, otp_code: f.otp_code || undefined, email: f.email || undefined, address: f.address, pincode: f.pincode, city_id: N(f.city_id), business_name: f.firm || undefined,
         gst_number: f.gst_number || undefined, aadhaar: f.aadhaar, pan: f.pan, bank_name: f.bank_name, bank_account: f.bank_account, bank_ifsc: f.bank_ifsc,
         service_pincodes: (f.pincodes || "").split(",").map(x => x.trim()).filter(Boolean), documents: f.documents || undefined }, { anon: true });
       const charge = d.charge ? mapCharge(d.charge) : null; if (charge && d.payment_token) payTokens.set(charge.id, d.payment_token);

@@ -2114,6 +2114,12 @@ const forms = {
     const m = (f.querySelector("input[name=method]:checked") || {}).value || "upi"; btn.disabled = true; btn.textContent = "Processing payment…";
     try { const c = await API.payPublicCharge(f.dataset.id, m, { name: f.dataset.name, phone: f.dataset.phone, email: f.dataset.email }); if (me()) renderHeader(); paySuccess(c); } catch (e) { btn.disabled = false; btn.textContent = "Try again"; toast(errMsg(e), true); }
   },
+  "partner-otp": (m) => {
+    const code = val(m, "code");
+    if (!setErr(m, /^\d{4,8}$/.test(code) ? {} : { "po-code": "Enter the code sent on WhatsApp." })) return;
+    S.partnerOtp = { phone: m.dataset.phone, code }; closeModal();
+    const form = document.querySelector('[data-form="partner-apply"]'); if (form) form.requestSubmit();   // sends the application with the code
+  },
   "partner-apply": async (f, btn) => {
     const d = { type: val(f, "type"), name: val(f, "name"), firm: val(f, "firm"), phone: val(f, "phone"), email: val(f, "email"), pincodes: val(f, "pincodes"), city_id: val(f, "city_id") }, e = {};
     if (REST) {
@@ -2131,6 +2137,16 @@ const forms = {
     if (!d.pincodes || !d.pincodes.split(",").every(p => isPin(p.trim()))) e["pa-pins"] = "Enter 6-digit PIN codes separated by commas.";
     if (REST && f.querySelector("#pa-pins").dataset.bad === "1") e["pa-pins"] = "Some PIN codes were not found. Please correct them.";
     if (!setErr(f, e)) return;
+    if (REST) {
+      // confirm the phone first: a WhatsApp code, asked once per number and used once
+      if (!S.partnerOtp || S.partnerOtp.phone !== d.phone) {
+        await guard(btn, () => API.sendOtp(d.phone));
+        openModal(`<h2>Confirm your mobile number</h2><p class="muted" style="margin:4px 0 12px">We sent a 6-digit code on WhatsApp to <b>+91 ${esc(d.phone)}</b>. Enter it to submit your application.</p>
+          <form class="stack" data-form="partner-otp" data-phone="${esc(d.phone)}" novalidate>${field("po-code", "WhatsApp code", `<input id="po-code" name="code" inputmode="numeric" maxlength="8" autocomplete="one-time-code">`)}<button class="btn btn-primary btn-block" type="submit">Verify and submit</button></form>`);
+        return;
+      }
+      d.otp_code = S.partnerOtp.code; S.partnerOtp = null;
+    }
     // Instant: confirm on screen right away, then do the slow parts (documents, saving, payment set-up) in the background.
     if (btn) btn.disabled = true;
     openModal(`<div style="text-align:center;display:grid;gap:10px;justify-items:center;padding:8px 0"><span class="avatar" style="width:56px;height:56px;font-size:24px;background:var(--ok)">✓</span>

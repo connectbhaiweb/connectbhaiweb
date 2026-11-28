@@ -38,13 +38,13 @@ export default function Footer() {
           <div>
             <h4>Customers</h4>
             <ul>
-              <li><button className="linkbtn" data-go="home" data-scroll="search" type="button">Search by PIN code</button></li>
-              <li><button className="linkbtn" data-go="speed" type="button">Wi-Fi speed test</button></li>
-              <li><button className="linkbtn footer-care" data-go="care" type="button">Care plan</button></li>
-              <li><button className="linkbtn" data-go="home" data-scroll="faq" type="button">FAQ</button></li>
-              <li><button className="linkbtn" data-go="home" data-scroll="get-app" type="button">Get the app</button></li>
-              {user && <li><button className="linkbtn" data-go={ROLE_HOME[user.role] || "my"} type="button">My dashboard</button></li>}
-              <li><button className="linkbtn" data-go="home" data-scroll="partners" type="button">Become a DSA or TIP</button></li>
+              <li><Link className="linkbtn" href="/" data-go="home" data-scroll="search">Search by PIN code</Link></li>
+              <li><a className="linkbtn" href="/speed" data-go="speed">Wi-Fi speed test</a></li>
+              <li><a className="linkbtn footer-care" href="/care" data-go="care">Care plan</a></li>
+              <li><Link className="linkbtn" href="/" data-go="home" data-scroll="faq">FAQ</Link></li>
+              <li><Link className="linkbtn" href="/" data-go="home" data-scroll="get-app">Get the app</Link></li>
+              {user && <li><a className="linkbtn" href={"/" + (ROLE_HOME[user.role] || "my")} data-go={ROLE_HOME[user.role] || "my"}>My dashboard</a></li>}
+              <li><Link className="linkbtn" href="/" data-go="home" data-scroll="partners">Become a DSA or TIP</Link></li>
             </ul>
           </div>
           <div>

@@ -95,8 +95,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand b{color:var(--blue)}
 .brand svg{flex:none}
 .topnav{display:flex;gap:4px;margin-left:12px}
-.topnav button{background:none;border:0;padding:8px 12px;border-radius:8px;font-weight:600;color:var(--muted);cursor:pointer}
-.topnav button:hover,.topnav button[aria-current="page"]{color:var(--ink);background:var(--blue-soft)}
+.topnav :is(button,a){background:none;border:0;padding:8px 12px;border-radius:8px;font-weight:600;color:var(--muted);cursor:pointer}
+.topnav :is(button,a):hover,.topnav :is(button,a)[aria-current="page"]{color:var(--ink);background:var(--blue-soft)}
 .top .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
 .who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
 .avatar{width:32px;height:32px;border-radius:50%;background:var(--blue);color:var(--blue-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
@@ -397,7 +397,7 @@ footer{border-top:1px solid var(--line);padding-block:32px;color:var(--muted);fo
 @media (max-width:760px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 footer h4{font-family:var(--body);font-size:14px;color:var(--ink);margin-bottom:8px}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-footer button.linkbtn{color:var(--muted);text-decoration:none;font-weight:600}
+footer :is(button,a).linkbtn{color:var(--muted);text-decoration:none;font-weight:600}
 /* ===== Bhai story: one 15 s loop, 5 scenes of 3 s (seekable for video export) ===== */
 .story{position:relative;border-radius:22px;overflow:hidden;background:#EEF4FF;box-shadow:0 30px 60px -30px rgba(0,0,0,.55);max-width:100%}
 .story .stage{display:block;width:100%;height:auto;overflow:visible}
@@ -477,8 +477,8 @@ footer button.linkbtn{color:var(--muted);text-decoration:none;font-weight:600}
 .top{background:var(--blue-deep);border-bottom:1px solid rgba(141,180,255,.18);backdrop-filter:none}
 .top .wrap{min-height:64px}
 .brand .logo-img{display:block;flex:none;max-width:none}
-.topnav button{color:#C9D8FF}
-.topnav button:hover,.topnav button[aria-current="page"]{color:#fff;background:rgba(255,255,255,.12)}
+.topnav :is(button,a){color:#C9D8FF}
+.topnav :is(button,a):hover,.topnav :is(button,a)[aria-current="page"]{color:#fff;background:rgba(255,255,255,.12)}
 .top .btn-ghost{background:transparent;color:#fff;border-color:rgba(141,180,255,.55)}
 .top .btn-ghost:hover{border-color:#fff}
 .top .who{color:#fff}
@@ -486,8 +486,8 @@ footer button.linkbtn{color:var(--muted);text-decoration:none;font-weight:600}
 .top .avatar{background:#fff;color:var(--blue-deep)}
 footer{background:var(--blue-deep);color:#C9D8FF;border-top:0}
 footer h4{color:#fff}
-footer button.linkbtn{color:#C9D8FF}
-footer button.linkbtn:hover{color:#fff}
+footer :is(button,a).linkbtn{color:#C9D8FF}
+footer :is(button,a).linkbtn:hover{color:#fff}
 @media (max-width:600px){.brand{--logo-h:34px}}
 
 /* ---- demo bar: one line on phones ---- */
@@ -653,9 +653,9 @@ footer button.linkbtn:hover{color:#fff}
 .menu-toggle[aria-expanded="true"] .burger::before{top:0;transform:rotate(45deg)}
 .menu-toggle[aria-expanded="true"] .burger::after{top:0;transform:rotate(-45deg)}
 .mnav{display:none;position:absolute;left:0;right:0;top:100%;background:var(--blue-deep);border-top:1px solid rgba(141,180,255,.18);border-bottom:1px solid rgba(141,180,255,.18);padding:10px 16px 14px;box-shadow:0 20px 30px -20px rgba(0,0,0,.6);z-index:40}
-.mnav button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:14px 12px;font:inherit;font-weight:700;font-size:16px;color:#C9D8FF;cursor:pointer}
-.mnav button:hover,.mnav button[aria-current="page"]{background:rgba(255,255,255,.12);color:#fff}
-.mnav button:focus-visible,.menu-toggle:focus-visible{outline:3px solid #8DB4FF;outline-offset:2px}
+.mnav :is(button,a){display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:14px 12px;font:inherit;font-weight:700;font-size:16px;color:#C9D8FF;cursor:pointer}
+.mnav :is(button,a):hover,.mnav :is(button,a)[aria-current="page"]{background:rgba(255,255,255,.12);color:#fff}
+.mnav :is(button,a):focus-visible,.menu-toggle:focus-visible{outline:3px solid #8DB4FF;outline-offset:2px}
 @media (max-width:900px){.menu-toggle{display:inline-flex}.mnav:not([hidden]){display:grid}.top .acts{margin-left:auto}}
 @media (max-width:420px){.top .wrap{gap:8px}.top .acts{gap:6px}.top .acts .btn-sm{padding:7px 9px;font-size:13px}.brand{min-width:0}}
 
@@ -797,14 +797,14 @@ html[data-shell] .fab-stack,html[data-shell-pending] .fab-stack,html[data-enteri
 
 /* Header navigation + footer links: green text with an underline bar on hover, solid bar on the active page */
 .topnav{gap:6px}
-.topnav button{position:relative;padding:10px 14px;background:none;border-radius:0;transition:color .2s ease}
-.topnav button::after{content:"";position:absolute;left:14px;right:14px;bottom:-12px;height:3px;border-radius:3px;background:#4FD6B0;transform:scaleX(0);opacity:.45;transition:transform .25s ease,opacity .25s ease}
-.topnav button:hover,.topnav button[aria-current="page"]{color:#4FD6B0;background:none}
-.topnav button:hover::after{transform:scaleX(1)}
-.topnav button[aria-current="page"]::after{transform:scaleX(1);opacity:1}
-footer button.linkbtn,footer a{transition:color .2s ease}
-footer button.linkbtn:hover,footer a:hover{color:#4FD6B0;text-decoration:underline;text-decoration-color:#4FD6B0;text-underline-offset:4px}
-@media (prefers-reduced-motion:reduce){.topnav button,.topnav button::after,footer button.linkbtn,footer a{transition:none}}
+.topnav :is(button,a){position:relative;padding:10px 14px;background:none;border-radius:0;transition:color .2s ease}
+.topnav :is(button,a)::after{content:"";position:absolute;left:14px;right:14px;bottom:-12px;height:3px;border-radius:3px;background:#4FD6B0;transform:scaleX(0);opacity:.45;transition:transform .25s ease,opacity .25s ease}
+.topnav :is(button,a):hover,.topnav :is(button,a)[aria-current="page"]{color:#4FD6B0;background:none}
+.topnav :is(button,a):hover::after{transform:scaleX(1)}
+.topnav :is(button,a)[aria-current="page"]::after{transform:scaleX(1);opacity:1}
+footer :is(button,a).linkbtn,footer a{transition:color .2s ease}
+footer :is(button,a).linkbtn:hover,footer a:hover{color:#4FD6B0;text-decoration:underline;text-decoration-color:#4FD6B0;text-underline-offset:4px}
+@media (prefers-reduced-motion:reduce){.topnav :is(button,a),.topnav :is(button,a)::after,footer :is(button,a).linkbtn,footer a{transition:none}}
 
 /* App banner: one drawn illustration (public/app-banner.svg) replaces the HTML phones */
 .appcard .app-phones{min-height:0;display:grid;place-items:center}
@@ -845,8 +845,11 @@ h1:focus,h1:focus-visible{outline:none}
 /* ---- header never wraps: nav labels and buttons stay on one line, the user name and role chip drop out first when space is short ---- */
 .top .wrap{gap:12px}
 .topnav{flex:0 1 auto;min-width:0;margin-left:8px}
-.topnav button,.top .acts .btn,.top .acts .acts-who,.top .who,.top .rolechip{white-space:nowrap}
+.topnav :is(button,a),.top .acts .btn,.top .acts .acts-who,.top .who,.top .rolechip{white-space:nowrap}
 .top .acts{flex:none}
 @media (max-width:1360px){.top .who .nm{display:none}}
-@media (max-width:1180px){.topnav button{padding:10px 10px}.top .who .rolechip{display:none}}
-@media (max-width:1020px){.topnav button{padding:10px 8px;font-size:14px}}
+@media (max-width:1180px){.topnav :is(button,a){padding:10px 10px}.top .who .rolechip{display:none}}
+@media (max-width:1020px){.topnav :is(button,a){padding:10px 8px;font-size:14px}}
+
+/* header and footer navigation are links now: no underline, same look as the buttons they replaced */
+.topnav a,.mnav a{text-decoration:none}

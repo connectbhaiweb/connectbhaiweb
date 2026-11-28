@@ -25,7 +25,7 @@ export type RestDeps = {
 };
 export type PartnerApplication = {
   type: 'dsa' | 'tip'; name: string; phone: string; email?: string; address: string; pincode: string; city_id: string; firm?: string; gst_number?: string;
-  aadhaar: string; pan: string; bank_name: string; bank_account: string; bank_ifsc: string; pincodes?: string; documents?: Record<string, Upload>;
+  aadhaar: string; pan: string; bank_name: string; bank_account: string; bank_ifsc: string; pincodes?: string; documents?: Record<string, Upload>; otp_code?: string;
 };
 export type ConnectionRequest = {
   name: string; phone: string; email?: string; address?: string; pincode: string; plan_id?: string; preferred_date?: string; area?: string; sim?: Record<string, unknown> | null;
@@ -243,7 +243,7 @@ export function createRest(deps: RestDeps) {
     },
     async applyPartner(f: PartnerApplication) {
       const d = await post('/partners/register', {
-        role: f.type, name: f.name.trim(), phone: f.phone, email: f.email || undefined, address: f.address, pincode: f.pincode, city_id: N(f.city_id), business_name: f.firm || undefined,
+        role: f.type, name: f.name.trim(), phone: f.phone, otp_code: f.otp_code || undefined, email: f.email || undefined, address: f.address, pincode: f.pincode, city_id: N(f.city_id), business_name: f.firm || undefined,
         gst_number: f.gst_number || undefined, aadhaar: f.aadhaar, pan: f.pan, bank_name: f.bank_name, bank_account: f.bank_account, bank_ifsc: f.bank_ifsc,
         service_pincodes: (f.pincodes || '').split(',').map((x) => x.trim()).filter(Boolean), documents: f.documents || undefined,
       }, { anon: true });
