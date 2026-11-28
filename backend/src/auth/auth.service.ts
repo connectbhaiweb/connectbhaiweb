@@ -86,12 +86,24 @@ export class AuthService {
     return mine[0]?.role;
   }
 
+  /** Wrong passwords per account: 5 lock that number for 15 minutes. Kept in this server's memory, so it needs no database change. */
+  private readonly failed = new Map<string, { n: number; until: number }>();
+
   async passwordLogin(rawPhone: string, password: string, role?: UserRole) {
     const phone = normalizePhone(rawPhone);
     if (phone && !role) role = await this.pickRole(phone, ['admin', 'tip', 'dsa', 'customer']) ?? 'admin';
+    const lockKey = `${role}:${phone}`;
+    const lock = this.failed.get(lockKey);
+    if (lock && lock.n >= 5 && lock.until > Date.now()) throw new HttpException('Too many wrong passwords. Try again in 15 minutes or log in with an OTP.', HttpStatus.TOO_MANY_REQUESTS);
     const u = phone && role ? await this.prisma.user.findUnique({ where: { role_phone: { role, phone } } }) : null;
     const ok = u?.password_hash ? await bcrypt.compare(password, u.password_hash) : await bcrypt.compare(password, '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvali');
-    if (!u || !ok) throw new UnauthorizedException('Incorrect mobile number or password');
+    if (!u || !ok) {
+      const n = (lock && lock.until > Date.now() ? lock.n : 0) + 1;
+      this.failed.set(lockKey, { n, until: Date.now() + 15 * 60_000 });
+      if (this.failed.size > 5000) for (const [k, v] of this.failed) if (v.until < Date.now()) this.failed.delete(k);
+      throw new UnauthorizedException('Incorrect mobile number or password');
+    }
+    this.failed.delete(lockKey);
     await this.assertCanLogin(u);
     return this.issue(u);
   }

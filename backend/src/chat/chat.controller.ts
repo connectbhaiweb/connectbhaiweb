@@ -1,4 +1,5 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseEnumPipe, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma, ThreadType } from '@prisma/client';
 import { IsInt, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
@@ -16,7 +17,7 @@ class AfterQuery { @IsOptional() @Type(() => Number) @IsInt() after?: number; }
 
 @ApiTags('chat') @ApiBearerAuth() @Controller('chat')
 export class ChatController {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService, private cfg: ConfigService) {}
 
   /** lead thread: everyone on the lead; support thread: that user + admin; ticket thread: ticket participants. */
   private async assertAccess(type: ThreadType, id: number, u: AuthUser) {
@@ -81,6 +82,8 @@ export class ChatController {
   @Post(':type/:id/messages')
   async send(@Param('type', new ParseEnumPipe(ThreadType)) type: ThreadType, @Param('id', ParseIntPipe) id: number, @Body() d: SendDto, @CurrentUser() u: AuthUser) {
     if (!d.body?.trim() && !d.attachment_url) throw new NotFoundException('Message is empty');
+    const home = (this.cfg.get<string>('CLOUDINARY_DELIVERY_URL') || 'https://res.cloudinary.com').replace(/\/+$/, '') + '/';
+    if (d.attachment_url && !d.attachment_url.startsWith(home)) throw new BadRequestException('Attach a file uploaded through Connect Bhai');
     await this.assertAccess(type, id, u);
     return this.prisma.chatMessage.create({ data: { thread_type: type, thread_id: id, sender_user_id: u.id, body: d.body?.trim(), attachment_url: d.attachment_url } });
   }

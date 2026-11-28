@@ -82,8 +82,11 @@ export function createHttp(config: { baseUrl: string; store: TokenStore; fetcher
       if (!tokens?.refresh_token) return false;
       const { response, data } = await raw('POST', '/auth/refresh', { refresh_token: tokens.refresh_token });
       if (!response.ok) {
-        await setTokens(null);
-        signedOut.forEach((f) => f());
+        // only a refused refresh token ends the login; a server error or restart keeps it
+        if (response.status === 401 || response.status === 403) {
+          await setTokens(null);
+          signedOut.forEach((f) => f());
+        }
         return false;
       }
       await setTokens({ access_token: data.access_token, refresh_token: data.refresh_token });

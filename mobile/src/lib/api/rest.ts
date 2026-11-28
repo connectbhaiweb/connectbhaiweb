@@ -704,7 +704,7 @@ export function createRest(deps: RestDeps) {
     },
     async toggleProvider(id: string) {
       need('admin');
-      const c = ((await get('/plan-categories')) as Raw[]).find((x) => String(x.id) === String(id));
+      const c = ((await get('/plan-categories?include_inactive=true')) as Raw[]).find((x) => String(x.id) === String(id));
       await patch('/plan-categories/' + id, { is_active: !(c && c.is_active !== false) });
       return true;
     },
@@ -834,9 +834,16 @@ export function createRest(deps: RestDeps) {
     async adminCities() {
       need('admin');
       const [c, w] = (await Promise.all([get('/cities'), get('/waitlist/summary')])) as [Raw[], Raw[]]; // counts only
-      return c.map((x) => {
+      // PIN codes added for each city that is not live yet (the launch dialog checks them)
+      const pinsOf = async (x: Raw) => {
+        if (x.status === 'live') return 0;
+        const areas = (await get('/cities/' + x.id + '/areas').catch(() => [])) as Raw[];
+        return new Set((Array.isArray(areas) ? areas : []).map((a) => a.pincode)).size;
+      };
+      const pins = await Promise.all(c.map(pinsOf));
+      return c.map((x, i) => {
         const s = w.find((r) => String(r.city_id) === String(x.id));
-        return { ...mapCity(x), waiting: s ? s.waiting : 0, notified: s ? s.notified : 0, partners: 0, pins: 0 };
+        return { ...mapCity(x), waiting: s ? s.waiting : 0, notified: s ? s.notified : 0, pins: pins[i] };
       });
     },
     async adminWaitlist() {

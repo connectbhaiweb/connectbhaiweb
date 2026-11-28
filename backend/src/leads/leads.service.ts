@@ -285,7 +285,11 @@ export class LeadsService {
     if (d.customer_phone !== undefined) {
       const phone = normalizePhone(d.customer_phone);
       if (!phone) throw new BadRequestException('Enter a valid 10-digit mobile number');
-      if (phone !== lead.customer_phone) { data.customer_phone = phone; changed.push('mobile'); }
+      if (phone !== lead.customer_phone) {
+        data.customer_phone = phone; changed.push('mobile');
+        const owner = await this.prisma.user.findUnique({ where: { role_phone: { role: 'customer', phone } }, select: { id: true } });
+        data.customer_user_id = owner ? Number(owner.id) : null;   // the lead follows the number: the old customer no longer sees it
+      }
     }
     if (d.customer_email !== undefined) {
       const email = d.customer_email.trim() || null;
@@ -311,7 +315,14 @@ export class LeadsService {
         areaId = null;   // the PIN code changed and the old area no longer fits
       }
     }
-    if (pincode !== lead.pincode) { data.pincode = pincode; changed.push('PIN code'); }
+    if (pincode !== lead.pincode) {
+      if (!(await this.prisma.area.findFirst({ where: { pincode }, select: { id: true } }))) throw new BadRequestException('We do not serve this PIN code yet.');
+      data.pincode = pincode; changed.push('PIN code');
+    }
+    if ((data.customer_phone || data.pincode) && OPEN.includes(lead.status)) {
+      const dup = await this.prisma.lead.findFirst({ where: { id: { not: id }, customer_phone: (data.customer_phone as string) ?? lead.customer_phone, pincode, status: { in: OPEN } }, select: { ref_code: true } });
+      if (dup) throw new ConflictException(`That number already has an open request (${dup.ref_code}) for this PIN code`);
+    }
     if (areaId !== (lead.area_id != null ? Number(lead.area_id) : null)) { data.area_id = areaId; changed.push('area'); }
     // FTTH number and modem serial: stored on the lead's installed booking, so they can be fixed in any status once installed
     const bookingData: Prisma.BookingUncheckedUpdateInput = {};

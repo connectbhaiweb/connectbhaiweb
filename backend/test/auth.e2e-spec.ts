@@ -112,6 +112,14 @@ describe('auth', () => {
     await c.http().post(`${P}/auth/login`).send({ phone: cust.phone, password: 'wrong-password-1' }).expect(401);
   });
 
+  it('five wrong passwords lock that number for a while, even for the right password', async () => {
+    const bcrypt = require('bcryptjs');
+    const phone = uniquePhone();
+    await c.prisma.user.create({ data: { role: 'customer', name: 'Locked', phone, password_hash: await bcrypt.hash('Right-Pass-12345', 10) } });
+    for (let i = 0; i < 5; i++) await c.http().post(`${P}/auth/login`).send({ phone, password: 'wrong-password-1', role: 'customer' }).expect(401);
+    await c.http().post(`${P}/auth/login`).send({ phone, password: 'Right-Pass-12345', role: 'customer' }).expect(429);
+  });
+
   it('a number that is already a pending TIP cannot create a customer account (one number, one role)', async () => {
     const phone = uniquePhone();
     await c.prisma.user.create({ data: { role: 'tip', name: 'Pending TIP', phone, partner_status: 'pending' } });

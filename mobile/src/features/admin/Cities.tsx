@@ -76,7 +76,6 @@ function LaunchCity({ c, onDone }: { c: City; onDone: () => void }) {
     <View style={{ gap: 12 }}>
       <DialogTitle title={`Launch ${c.name}`} sub={`${c.name} becomes a live city on the website. ${c.waiting ? `${c.waiting} ${c.waiting === 1 ? 'person' : 'people'} on the waiting list get a WhatsApp message right away.` : 'No one is on the waiting list yet.'}`} />
       {ready(c.pins > 0, `PIN codes added in Locations (${c.pins})`)}
-      {ready(c.partners > 0, `DSAs & TIPs registered in ${c.name} (${c.partners})`)}
       {c.pins ? null : <Notice text={`Without PIN codes and coverage, customers in ${c.name} will see "no plans at this PIN code" and can only request a callback. Add them in Locations first.`} />}
       <Button
         testID="city-launch-yes"
@@ -132,7 +131,6 @@ export default function Cities() {
         <Kpi label="Live cities" value={live.length} sub={live.map((c) => c.name).join(', ')} />
         <Kpi label="Launching soon" value={soon.length} />
         <Kpi label="People waiting" value={wait.length} sub={`across ${new Set(wait.map((w) => w.city_id)).size} cities`} />
-        <Kpi label="DSAs & TIPs outside live cities" value={soon.reduce((a, c) => a + c.partners, 0)} sub="registered early" />
       </Row>
       <Card pad={14}>
         <T w={800}>Where to launch next</T>
@@ -149,7 +147,7 @@ export default function Cities() {
             <StatusPill c={c} />
           </Row>
           {c.district && c.district !== c.name ? <T s={12.5} c={colors.muted} raw>{`${c.district} district`}</T> : null}
-          <T s={13.5}>{`Waiting: `}<T s={13.5} w={800} raw>{c.waiting}</T>{c.notified ? <T s={12.5} c={colors.muted} raw>{`  (${c.notified} notified)`}</T> : null}{`  ·  DSAs & TIPs: `}<T s={13.5} w={800} raw>{c.partners}</T>{`  ·  PIN codes: `}<T s={13.5} w={800} raw>{c.pins}</T></T>
+          <T s={13.5}>{`Waiting: `}<T s={13.5} w={800} raw>{c.waiting}</T>{c.notified ? <T s={12.5} c={colors.muted} raw>{`  (${c.notified} notified)`}</T> : null}{`  ·  PIN codes: `}<T s={13.5} w={800} raw>{c.pins}</T></T>
           <Row gap={8} style={{ marginTop: 4 }}>
             {c.status !== 'live' ? <Button testID={`city-launch-${c.id}`} small label="Launch" onPress={() => overlay.open(<LaunchCity c={c} onDone={done} />, 'city-launch-' + c.id)} /> : null}
             {c.waiting || c.notified ? <Button small variant="ghost" label="Waiting list" onPress={() => setFilter(c.id)} /> : null}

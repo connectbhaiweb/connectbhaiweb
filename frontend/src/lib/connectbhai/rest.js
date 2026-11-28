@@ -32,7 +32,7 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
   async function refresh() {
     if (!tokens || !tokens.refresh_token) return false;
     const { r, data } = await raw("POST", "/auth/refresh", { refresh_token: tokens.refresh_token });
-    if (!r.ok) { saveTokens(null); me = null; return false; }
+    if (!r.ok) { if (r.status === 401 || r.status === 403) { saveTokens(null); me = null; } return false; }   // a server error or a restart must not log the person out
     saveTokens({ access_token: data.access_token, refresh_token: data.refresh_token }); return true;
   }
   /* Speed: identical GETs made at the same time share one request, and recent answers are reused for a few seconds
@@ -197,7 +197,7 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
   };
   const apiFor = {
     mode: "rest",
-    async init() { cutBookNext(); if (!loadTokens()) return null; try { me = mapUser(await get("/users/me")); } catch (e) { saveTokens(null); me = null; } return me; },
+    async init() { cutBookNext(); if (!loadTokens()) return null; try { me = mapUser(await get("/users/me")); } catch (e) { me = null; /* the tokens go only when the server refused the refresh token (refresh does that); a network or server error keeps them for the next load */ } return me; },
     me: () => me,
     demoAccounts: () => [],
     restore: async () => me,
@@ -456,7 +456,7 @@ export function createRest({ AppError, BOOK_NEXT, ROLE_NAME }) {
     /* ---- catalogue / locations (admin) ---- */
     async adminProviders() { need("admin"); const c = await get("/plan-categories?include_inactive=true").catch(() => get("/plan-categories")); return (Array.isArray(c) ? c : c.items || []).map(providerOf); },
     async saveProvider(f) { need("admin"); const body = { name: f.name.trim(), type: "fiber" }; if (f.id) await patch("/plan-categories/" + f.id, { name: body.name }); else await post("/plan-categories", body); return true; },
-    async toggleProvider(id) { need("admin"); const c = (await get("/plan-categories")).find(x => String(x.id) === String(id)); await patch("/plan-categories/" + id, { is_active: !(c && c.is_active !== false) }); return true; },
+    async toggleProvider(id) { need("admin"); const c = (await get("/plan-categories?include_inactive=true")).find(x => String(x.id) === String(id)); await patch("/plan-categories/" + id, { is_active: !(c && c.is_active !== false) }); return true; },
     async adminPlans() { need("admin"); return (await all("/plans", { include_inactive: true, sort: "newest" })).items.map(mapPlan); },
     async savePlan(f) {
       need("admin"); if (!f.provider_id) fail("Choose a provider."); if (!f.name || f.name.trim().length < 2) fail("Enter the plan name.");

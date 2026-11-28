@@ -80,6 +80,7 @@ describe('catalogue', () => {
     expect((await c.http().get(`${P}/plans?pincode=${PIN}&q=${code}`).expect(200)).body.total).toBe(1);
     await c.http().patch(`${P}/plans/${plan.body.id}`).set(bearer(a.admin)).send({ price: 799, is_active: false }).expect(200);
     expect((await c.http().get(`${P}/plans?pincode=${PIN}&q=${code}`).expect(200)).body.total).toBe(0);
-    expect((await c.http().get(`${P}/plans/${code}`).expect(200)).body.price).toBe(799);
+    expect((await c.http().get(`${P}/plans/${code}`).set(bearer(a.admin)).expect(200)).body.price).toBe(799);   // a withdrawn plan is for admin only
+    await c.http().get(`${P}/plans/${code}`).expect(404);
   });
 });

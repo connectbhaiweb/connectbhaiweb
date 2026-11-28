@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Get, NotFoundException, Param, P
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { TtlCache } from '../common/utils/ttl-cache';
-import { Public, Roles } from '../common/decorators';
+import { AuthUser, CurrentUser, Public, Roles } from '../common/decorators';
 import { pageArgs, paged } from '../common/pagination';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -23,14 +23,19 @@ export class CatalogueController {
 
   // ---------- public ----------
   @Public() @Get('plan-categories')
-  categories() { return this.cache.get('cats', () => this.prisma.planCategory.findMany({ where: { is_active: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] })); }
+  categories(@Query('include_inactive') inactive?: string, @CurrentUser() u?: AuthUser) {
+    // admin screens list switched-off providers too (so they can be switched on again); everyone else sees the active ones
+    if (inactive === 'true' && u?.role === 'admin') return this.prisma.planCategory.findMany({ orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] });
+    return this.cache.get('cats', () => this.prisma.planCategory.findMany({ where: { is_active: true }, orderBy: [{ sort_order: 'asc' }, { name: 'asc' }] }));
+  }
 
   @Public() @Get('ott-apps')
   ottApps() { return this.cache.get('otts', () => this.prisma.ottApp.findMany({ where: { is_active: true }, orderBy: { name: 'asc' } })); }
 
   /** Plans, optionally for one PIN code (uses the pincode -> plan mapping). Cheapest first by default. */
   @Public() @Get('plans')
-  plans(@Query() q: PlanQuery) {
+  plans(@Query() q: PlanQuery, @CurrentUser() u?: AuthUser) {
+    if (q.include_inactive && u?.role !== 'admin') q.include_inactive = undefined;   // withdrawn plans are for admin only
     if (q.include_inactive) return this.loadPlans(q);   // admin view: always fresh
     return this.cache.get('plans:' + JSON.stringify(q), () => this.loadPlans(q));
   }
@@ -57,8 +62,8 @@ export class CatalogueController {
   }
 
   @Public() @Get('plans/:code')
-  async plan(@Param('code') code: string) {
-    const p = await this.prisma.plan.findUnique({ where: { plan_code: code }, include: planInclude });
+  async plan(@Param('code') code: string, @CurrentUser() u?: AuthUser) {
+    const p = await this.prisma.plan.findFirst({ where: { plan_code: code, ...(u?.role === 'admin' ? {} : { is_active: true }) }, include: planInclude });
     if (!p) throw new NotFoundException('Plan not found');
     return shapePlan(p);
   }

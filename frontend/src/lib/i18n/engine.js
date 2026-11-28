@@ -114,8 +114,11 @@ async function load() {
 
 function paint() {
   document.documentElement.lang = lang === "hi" ? "hi-IN" : "en-IN";
-  if (lang === "hi") { document.title = translate(document.documentElement.dataset.cbTitle || (document.documentElement.dataset.cbTitle = document.title)); }
-  else if (document.documentElement.dataset.cbTitle) document.title = document.documentElement.dataset.cbTitle;
+  const ds = document.documentElement.dataset;
+  if (lang === "hi") {
+    if (document.title !== ds.cbTitleHi) ds.cbTitle = document.title;   // the page changed its own (English) title since the last paint
+    document.title = translate(ds.cbTitle); ds.cbTitleHi = document.title;
+  } else if (ds.cbTitle && document.title === ds.cbTitleHi) document.title = ds.cbTitle;   // restore only a title this engine translated
   walk(document.body);
 }
 
