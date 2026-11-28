@@ -54,7 +54,7 @@ export const LSBACK: Record<string, string> = { follow_up: 'followup' };
 export const uiLeadStatus = (s: string) => LS[s] || s;
 /* UI status -> /leads query. "new" = nobody assigned yet; "assigned" = still new on the server but has a DSA or TIP. */
 export const leadStatusQuery = (st: string): Record<string, string | number> =>
-  st === 'assigned' ? { status: 'new', assigned: 1 } : st === 'new' ? { status: 'new', unassigned: 1 } : { status: LSBACK[st] || (st === 'booked' ? 'scheduled' : st) };
+  st === 'lost' ? { statuses: 'lost,cancelled' } : st === 'assigned' ? { status: 'new', assigned: 1 } : st === 'new' ? { status: 'new', unassigned: 1 } : { status: LSBACK[st] || (st === 'booked' ? 'scheduled' : st) };
 /* server notes "dsa_user_id=5 (was 3)", "dsa removed (was 3)", "tip_user_id=7" -> words a customer can read */
 export const assignNote = (n?: string | null) =>
   /^dsa removed/.test(n || '') ? { to: null, note: 'Agent removed' } : /^dsa_user_id=/.test(n || '') ? { to: 'assigned', note: 'Agent assigned' } : { to: 'assigned', note: 'Installer assigned' };

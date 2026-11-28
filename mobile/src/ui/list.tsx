@@ -109,6 +109,7 @@ export function ServerList<X extends { id: string }>({ load, depsKey, render, em
   return (
     <View style={{ gap: 12 }}>
       <Bar size={size} setSize={(n) => { setSize(n); setPage(1); }} q={q} setQ={(v) => { setQ(v); setPage(1); }} label={label} placeholder="Search name, phone, code…" />
+      {error && data ? <T c={colors.bad}>{error}</T> : null}
       {error && !data ? <T c={colors.bad}>{error}</T> : !data ? <Skeleton height={140} /> : data.items.length ? data.items.map(render) : <Empty><T w={800} center>{q.trim() ? `No rows match “${q.trim()}”.` : empty}</T></Empty>}
       {total ? <Pager page={page} pages={pages} setPage={setPage} count={`${from}–${Math.min(page * size, total)} of ${total}`} /> : null}
     </View>

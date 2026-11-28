@@ -3,7 +3,7 @@
    back to numbers when sent to the API. Native parts (checkout window, saved speed tests, file bytes) are passed in,
    so this file has no native code and can be tested. */
 import { SUPPORT } from '../contact';
-import { AppError, ROLE_NAME } from './base';
+import { AppError, ROLE_NAME, todayISO } from './base';
 import { checkoutPrefill, type Checkout, type Payer } from './checkout';
 import { queryString as qs, type Http, type Query } from './http';
 import {
@@ -298,6 +298,7 @@ export function createRest(deps: RestDeps) {
     /* A lead is assigned to a DSA first (admin, before it is booked); once booked, admin or the lead's DSA assigns the TIP who installs it. */
     async assignLead(id: string, dsa?: string | null, tip?: string | null, ids?: { telephone_no: string; order_no: string }) {
       need('admin', 'dsa');
+      if (dsa && me!.role !== 'admin') fail('You do not have access to this action.');
       const b: Record<string, string | number> = {};
       if (dsa) b.dsa_user_id = Number(dsa);
       if (tip) {
@@ -456,8 +457,8 @@ export function createRest(deps: RestDeps) {
     },
     async createBooking(leadId: string, date: string) {
       if (!date) fail('Choose a date.');
-      const when = new Date(date + 'T18:00:00');
-      if (when.getTime() < Date.now()) fail('Choose today or a future date.');
+      if (date < todayISO()) fail('Choose today or a future date.');
+      const when = new Date(Math.max(new Date(date + 'T18:00:00').getTime(), Date.now() + 60_000));   // today after 18:00 books for the next minute
       const b = await post('/bookings', { lead_id: Number(leadId), scheduled_at: when.toISOString() });
       return 'BK-' + String(b.id).padStart(6, '0');
     },
@@ -564,7 +565,8 @@ export function createRest(deps: RestDeps) {
     async recordPayment(partnerId: string, ids: string[], method: string, reference: string) {
       need('admin');
       if (!(reference || '').trim()) fail('Enter the payment reference (UTR / cheque no.).');
-      const mode = ['upi', 'bank', 'cash', 'other'].includes(method) ? method : 'other';
+      const m = method === 'bank_transfer' ? 'bank' : method;
+      const mode = ['upi', 'bank', 'cash', 'other'].includes(m) ? m : 'other';
       let total = 0;
       for (const id of ids) {
         const c = await post(`/commissions/${id}/pay`, { mode, reference: reference.trim() });
@@ -905,7 +907,9 @@ export function createRest(deps: RestDeps) {
     async deviceAction(bookingId: string, action: string, p: { ssid?: string; password?: string } = {}) {
       const d = await deviceFor(bookingId);
       if (action === 'wifi' && !(p.ssid || p.password)) fail('Enter a new Wi-Fi name, a new password, or both.');
-      await post(`/care-plan/devices/${d.id}/actions`, { action: action === 'wifi' ? 'change_wifi' : action, params: action === 'wifi' ? { ssid: p.ssid || undefined, password: p.password || undefined } : undefined });
+      // the API needs a name for every Wi-Fi change: a password-only change keeps the current name
+      const ssid = action === 'wifi' ? p.ssid || mapDevice(await get('/care-plan/devices/' + d.id)).ssid || undefined : undefined;
+      await post(`/care-plan/devices/${d.id}/actions`, { action: action === 'wifi' ? 'change_wifi' : action, params: action === 'wifi' ? { ssid, password: p.password || undefined } : undefined });
       return mapDevice(await get('/care-plan/devices/' + d.id));
     },
     async deviceLog(bookingId: string) {

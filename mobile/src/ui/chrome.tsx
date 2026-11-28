@@ -3,7 +3,7 @@
 import { usePathname, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { ArrowLeft, ArrowUp, Clock, Headphones, Menu, Phone, Scale, ShieldCheck, Wifi, X } from 'lucide-react-native';
-import { useCallback, useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
+import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
 import { BackHandler, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -215,7 +215,7 @@ export type ScreenProps = {
   bg?: string;
 };
 
-export function Screen({ children, scrollRef, onRefresh, refreshing, floating, footer = true, back = true, bg = colors.bg }: ScreenProps) {
+function PublicScreen({ children, scrollRef, onRefresh, refreshing, floating, footer = true, back = true, bg = colors.bg }: ScreenProps) {
   const { t } = useLanguage();
   const router = useRouter();
   const path = usePathname();
@@ -291,4 +291,13 @@ export function Screen({ children, scrollRef, onRefresh, refreshing, floating, f
       <View style={{ height: insets.bottom, backgroundColor: colors.blueDeep }} />
     </View>
   );
+}
+
+/** True inside a dashboard: the dashboard frame (top bar, bottom bar) replaces the website header and footer. */
+export const DashContext = createContext(false);
+
+/** A page of the app. Inside a dashboard it is only the content; everywhere else it gets the website frame. */
+export function Screen(props: ScreenProps) {
+  const inDash = useContext(DashContext);
+  return inDash ? <>{props.children}</> : <PublicScreen {...props} />;
 }

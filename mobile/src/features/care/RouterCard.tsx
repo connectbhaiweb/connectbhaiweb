@@ -60,7 +60,7 @@ const Meta = ({ label, value, warn }: { label: string; value: string; warn?: boo
   </Row>
 );
 
-function WifiDialog({ ssid, onSend }: { ssid: string; onSend: (ssid: string, password: string) => Promise<void> }) {
+export function WifiDialog({ ssid, onSend }: { ssid: string; onSend: (ssid: string, password: string) => Promise<void> }) {
   const overlay = useOverlay();
   const [busy, guard] = useGuard();
   const { values: v, errors: e, set, check } = useForm({ ssid: '', password: '' });
@@ -89,7 +89,7 @@ function WifiDialog({ ssid, onSend }: { ssid: string; onSend: (ssid: string, pas
   );
 }
 
-function RestartDialog({ onSend }: { onSend: () => Promise<void> }) {
+export function RestartDialog({ onSend }: { onSend: () => Promise<void> }) {
   const overlay = useOverlay();
   const [busy, guard] = useGuard();
   return (

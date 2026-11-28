@@ -12,6 +12,10 @@ import { T } from '../../ui/text';
 import { colors } from '../../ui/theme';
 import { openAccount } from './dialogs';
 import { openLogin } from './login';
+import AdminDashboard from '../admin/AdminDashboard';
+import CustomerDashboard from '../customer/CustomerDashboard';
+import DsaDashboard from '../dsa/DsaDashboard';
+import TipDashboard from '../tip/TipDashboard';
 
 export default function RoleGate({ role }: { role: Role }) {
   const overlay = useOverlay();
@@ -36,6 +40,10 @@ export default function RoleGate({ role }: { role: Role }) {
         </View>
       </Screen>
     );
+  if (role === 'admin') return <AdminDashboard />;
+  if (role === 'customer') return <CustomerDashboard />;
+  if (role === 'dsa') return <DsaDashboard />;
+  if (role === 'tip') return <TipDashboard />;
   return (
     <Screen footer={false}>
       <Section style={{ gap: 12 }}>

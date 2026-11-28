@@ -257,3 +257,59 @@ Other things noticed on the web (not changed):
 - Admin Overview "Reject" on an application asks "Suspend this account?" (`AdminDashboard.jsx` sends `rejected`, handled as suspend).
 - `/delete-account` tells people to call or WhatsApp, while the API supports self-delete.
 - FAQ "Are only trusted providers shown?" has a stray ")" (`faqData.js`).
+
+
+## Stage 2 status (2026-11-29): Admin dashboard written, not yet run
+
+**Written (code, typecheck, lint and 56 unit tests pass; NOT run on a device or emulator, so none of these rows is `Covered` yet):**
+D1 to D3 (frame: top bar, search, bell, account menu, bottom bar with More, badges, pull to refresh) and M1 to M17: Overview, Care plan (Stage 1 screen inside the frame), Leads, Customers, DSA & TIP, Team & logins, Providers, Plans, Locations (with .xlsx / .csv upload and sample sheet), Cities & waiting list, Billing & fees, DSA payouts, Payout history, Chat, WhatsApp log, Reports, Settings. M18: confirm boxes are in-app dialogs, and the generic row "View" exists for customers.
+Admin payments: Buy Care plan, Create charge, Mark paid (offline), Waive, Record payout, Approve / Reject commission, Mark plan payment received (confirm only).
+
+**Not shown on purpose (refused by the live API):** Create login, Reset password, Add DSA / TIP, plan sheet import, plan review queue, Genie setup save.
+
+**Differences from the website:** Cities status has no launch date (not in the API); Add coverage needs a TIP (the API requires it); sample sheets open the phone's share sheet; hidden plans stay in the Plans list with a Publish button; the lead dialog's "Mark plan payment received" has no optional reference field; GST / TDS cards use the website's placeholder 18% / 10%.
+
+**Still to do in Stage 2:** run every row above on the emulator in English and Hindi; website 360 px screenshots; Stage 1 carry-over (Hindi on every Stage 1 screen, Admin Care plan with a local stand-in, text-page headings and footer links); update the Android column here.
+
+## Stage 3 status (2026-11-29): Customer dashboard written, not yet run
+
+**Written (code, typecheck, lint and 61 unit tests pass; NOT run on a device or emulator, so none of these rows is `Covered` yet):**
+Frame for the customer role (same dashboard frame as Admin, tabs Bookings, Complaints & requests, Care plan, Payments, Chat, with live badges) in `src/features/customer/`.
+- Bookings (U1 to U3): greeting, selected booking with the 5-step tracker, telephone and order no., agent and installer with Call / WhatsApp, plan payment, chat about the request, past requests with View details.
+- Router card (U4, U8, C2, C5, C6): status, speed, signal, Restart router, Change Wi-Fi with live progress, the Zabbix variant (status only, Refresh), and the full Care plan tab.
+- Payments due and Run speed test cards, Complaints & requests (U5, raise form and list), Payments (U6, U7: Pay your plan, due and paid, receipt after Razorpay), Chat (U10).
+- Delete account stays in the account menu (Stage 1).
+
+**Differences from the website:** the tracker is a vertical list on the phone; the raise form sits above the ticket list; Razorpay opens from the app's own payment dialog.
+
+**Still to do in Stage 3:** run every row above on the emulator in English and Hindi with a local stand-in for the router; 360 px website screenshots of the customer pages; verify S3, S4 (speed test save, Report slow speed) and H4, H6 (waiting-list form, Use my current location).
+
+## Stage 4 status (2026-11-29): DSA dashboard written, not yet run
+
+**Written (code, typecheck, lint and 64 unit tests pass; NOT run on a device or emulator, so none of these rows is `Covered` yet):**
+DSA frame (same dashboard frame, tabs Home, Care plan, Leads, Installs, My customers, Commission, Tickets, Chat, live badges) in `src/features/dsa/`.
+- Home (P1): numbers, lead pipeline, leads to call today, commission tiles, recent payouts.
+- Leads (P2 to P5): counts that filter the list, status chips, paged list with Call / WhatsApp, Update (lead dialog with status, history, group chat), Schedule booking, Assign / Change TIP (telephone no. digits only max 11, order no. letters, digits or dash max 11, both required), Make connection (BSNL portal), Add lead.
+- Installs, My customers, Commission, Tickets (conversations, opens chat), Chat (P6 to P10).
+- Pending / suspended card instead of the tabs until the account is active (P11); chat stays open.
+- A DSA never installs, never pays and never sees SIM / OTT activation (a unit test checks the source).
+
+**Differences from the website:** there is no Payments tab for a DSA (the website's nav has none either); Tickets shows the chat conversations, as the website does; the pipeline is a list, not a flow bar.
+
+**Still to do in Stage 4:** run every row above on the emulator in English and Hindi; 360 px website screenshots of the DSA pages.
+
+## Stage 5 status (2026-11-29): TIP dashboard written, not yet run
+
+**Written (code, typecheck, lint and 69 unit tests pass; NOT run on a device or emulator, so none of these rows is `Covered` yet):**
+TIP frame (same dashboard frame, tabs Home, Care plan, Leads, Payments, Tickets, Chat, live badges) in `src/features/tip/`.
+- Home (T1): numbers, leads and installs chart (3 / 6 / 12 months), installations this week with Update installation, open tickets with Update ticket, leads given, fees paid, Care plan card.
+- Leads (T2 to T4): one list with status chips and counts; Call / WhatsApp, Update or Details (lead dialog with history and group chat), Add Care plan, Schedule booking, Install (installation dialog with connection reference and ONT serial), Mark paid (dialog with optional reference), Manage modem.
+- Payments (T5, T6): registration fee, platform fee per install, Care plan fee: due and paid, every fee with Pay (Razorpay), receipt.
+- Tickets (T8): list with Call, WhatsApp, Chat, Update ticket. Chat (T10). Activation card with the registration fee for an account not yet active, suspended card (T9).
+- "Mark plan payment received" in the lead dialog (admin and TIP) now asks for the optional reference, so the Stage 2 gap is closed.
+
+**Not in the app on purpose (T7):** the TIP Plans tab, the plan upload card ("Upload plan sheet", "Download template", recent uploads). The live API refuses plan uploads from the app.
+
+**Differences from the website:** Update ticket saves the status only (the live API takes no note; the website shows a note field but does not send it); there are no separate Bookings and Customers tabs, the old links open Leads with Booked or Installed preset, as on the website.
+
+**Still to do in Stage 5:** run every row above on the emulator in English and Hindi; 360 px website screenshots of the TIP pages; verify the DSA / TIP application end to end: errors, document upload, camera, submit, registration payment, receipt, automatic login (H18, H19).
