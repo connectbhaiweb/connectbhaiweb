@@ -15,7 +15,10 @@ export const LEGAL: Record<string, { title: string; updated: string; blocks: Leg
     "list": [
      "Your name, mobile number, email, address and PIN code when you request a connection or create an account.",
      "For DSA and TIP partners: KYC and bank details. These are stored encrypted and only the last 4 digits are shown.",
-     "Messages, tickets and Care plan readings (modem status, Wi-Fi name and speed tests) linked to your connection."
+     "Messages, tickets and Care plan readings (modem status, Wi-Fi name and speed tests) linked to your connection.",
+     "Location: only when you tap Use my current location, the website or app reads the location of your phone once, to find your PIN code or to pin your home so the installer can find it. It is kept only if you save it with a request.",
+     "Camera and photos: DSA and TIP partners can take a photo or choose a file as a KYC document. It goes to private storage and only Connect Bhai admin can open it.",
+     "Payment and network details: Razorpay may use device and network details to prevent fraud. The speed test reads your network type, speed and delay."
     ]
    },
    {
@@ -38,7 +41,13 @@ export const LEGAL: Record<string, { title: string; updated: string; blocks: Leg
     "h": "Your choices"
    },
    {
-    "p": "You can ask us to correct your details or delete your account at any time. See the Account Deletion page, or call or WhatsApp +91 94799 35365."
+    "p": "You can ask us to correct your details or delete your account at any time. In the app, open the menu, choose My account and then Delete account. You can also see the Account Deletion page, or call or WhatsApp +91 94799 35365."
+   },
+   {
+    "h": "How long we keep it"
+   },
+   {
+    "p": "Invoices and payment records stay for as long as the law requires, without your profile linked to them. Everything else is deleted when you delete your account. For any request about your data, write to support@connectbhai.in."
    }
   ]
  },
@@ -155,6 +164,7 @@ export const LEGAL: Record<string, { title: string; updated: string; blocks: Leg
    },
    {
     "list": [
+     "In the Connect Bhai app: open the menu, choose My account, then Delete account. Confirm your mobile number and the code we send on WhatsApp, and the account is deleted at once.",
      "Call or WhatsApp +91 94799 35365 from the mobile number on your account, or write to support@connectbhai.in from your registered email.",
      "Tell us your name, mobile number and that you want the account deleted.",
      "We confirm it is you, delete the account and tell you on WhatsApp."

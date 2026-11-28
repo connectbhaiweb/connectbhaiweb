@@ -111,3 +111,9 @@ Encryption in transit: yes (HTTPS). Deletion: in app and on the web page. Final 
 ## 10. Not changed
 
 `frontend/` and `backend/` untouched. `backend.zip` untouched. Nothing committed, pushed or merged.
+
+## Update (2026-11-29): what was closed in code
+
+- Privacy page now covers location, camera and photos, payment and network details, retention and a data contact; the Account Deletion page names the in-app path (Hindi lines added). The app copy was synced.
+- `app.json` now blocks NFC and READ_BASIC_PHONE_STATE as well. Razorpay must be tested with a test payment on the next build to confirm it still works without them.
+- Still needs a person: a fresh `expo prebuild --clean` and release build to read the final permission list, the four review accounts on a staging server, the closed test (12 testers, 14 days) if the account is personal, screenshots, the privacy contact name (grievance officer) and the API addresses.

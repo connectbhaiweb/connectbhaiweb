@@ -9,6 +9,7 @@ export default function Page() {
       <p>You can ask us to delete your Connect Bhai account and personal data.</p>
       <h2>How to ask</h2>
       <ul>
+        <li>In the Connect Bhai app: open the menu, choose My account, then Delete account. Confirm your mobile number and the code we send on WhatsApp, and the account is deleted at once.</li>
         <li>Call or WhatsApp +91 94799 35365 from the mobile number on your account, or write to support@connectbhai.in from your registered email.</li>
         <li>Tell us your name, mobile number and that you want the account deleted.</li>
         <li>We confirm it is you, delete the account and tell you on WhatsApp.</li>

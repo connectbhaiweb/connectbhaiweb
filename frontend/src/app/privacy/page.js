@@ -12,6 +12,9 @@ export default function Page() {
         <li>Your name, mobile number, email, address and PIN code when you request a connection or create an account.</li>
         <li>For DSA and TIP partners: KYC and bank details. These are stored encrypted and only the last 4 digits are shown.</li>
         <li>Messages, tickets and Care plan readings (modem status, Wi-Fi name and speed tests) linked to your connection.</li>
+        <li>Location: only when you tap Use my current location, the website or app reads the location of your phone once, to find your PIN code or to pin your home so the installer can find it. It is kept only if you save it with a request.</li>
+        <li>Camera and photos: DSA and TIP partners can take a photo or choose a file as a KYC document. It goes to private storage and only Connect Bhai admin can open it.</li>
+        <li>Payment and network details: Razorpay may use device and network details to prevent fraud. The speed test reads your network type, speed and delay.</li>
       </ul>
       <h2>How we use it</h2>
       <ul>
@@ -22,7 +25,9 @@ export default function Page() {
       <h2>Sharing</h2>
       <p>We share your details only with the DSA, TIP and provider handling your connection, and with payment and messaging services needed to serve you. We do not sell your data.</p>
       <h2>Your choices</h2>
-      <p>You can ask us to correct your details or delete your account at any time. See the Account Deletion page, or call or WhatsApp +91 94799 35365.</p>
+      <p>You can ask us to correct your details or delete your account at any time. In the app, open the menu, choose My account and then Delete account. You can also see the Account Deletion page, or call or WhatsApp +91 94799 35365.</p>
+      <h2>How long we keep it</h2>
+      <p>Invoices and payment records stay for as long as the law requires, without your profile linked to them. Everything else is deleted when you delete your account. For any request about your data, write to support@connectbhai.in.</p>
     </LegalPage>
   );
 }
