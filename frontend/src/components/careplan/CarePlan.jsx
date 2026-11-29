@@ -42,7 +42,7 @@ async function loadDevices(API) {
 }
 
 export function CarePlanCard({ role }) {
-  const { data, error, reload } = useDashData(role, loadDevices, own);
+  const { data, error, reload } = useDashData(role, loadDevices);
   const d = data ? data.devices : null, on = d ? d.filter(x => x.status === "online").length : 0;
   return (
     <Card title="Care plan" Icon={ShieldCheck} className="cp-card" action={<More href={hrefOf(role, "careplan")}>View all</More>}>
@@ -60,7 +60,7 @@ export function CarePlanCard({ role }) {
 export default function CarePlanPage({ base, tab }) {
   const role = ROLE_OF[base];
   const own = base === "my" ? tab === "devices" : tab === "careplan";
-  const { active, pending, data, error, loading, reload } = useDashData(role, loadDevices);
+  const { active, pending, data, error, loading, reload } = useDashData(role, loadDevices, own);
   const [q, setQ] = useState(""), [f, setF] = useState("all");
   const [acs, setAcs] = useState(null), [acsBusy, setAcsBusy] = useState(false), [acsErr, setAcsErr] = useState("");
   const [linkFor, setLinkFor] = useState(null), [cands, setCands] = useState(null), [pick, setPick] = useState(""), [linkBusy, setLinkBusy] = useState(false), [linkErr, setLinkErr] = useState("");
