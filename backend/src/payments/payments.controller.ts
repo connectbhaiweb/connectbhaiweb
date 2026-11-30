@@ -61,7 +61,11 @@ export class PaymentsController {
     return c;
   }
 
-  /** Step 1 of online payment: creates (or reuses) the gateway order. */
+  /**
+   * Step 1 of online payment: returns the gateway order to pay. With Razorpay on, a saved order is not handed out again
+   * (it can stop working, and every retry would fail): if Razorpay holds it as paid the charge is settled, otherwise a
+   * new order replaces it. Mock mode reuses the saved order.
+   */
   @Public() @Post('charges/:id/pay') @HttpCode(200)
   async pay(@Param('id', ParseIntPipe) id: number, @Body() d: PayDto, @CurrentUser() u?: AuthUser) {
     const c = await this.load(id);
@@ -69,15 +73,27 @@ export class PaymentsController {
     if (c.status !== 'pending') throw new BadRequestException(`Charge is already ${c.status}`);
     const total = Number(c.total_amount);
     if (total <= 0) throw new BadRequestException('Nothing to pay');
-    if (c.razorpay_order_id) return { charge_id: Number(c.id), order_id: c.razorpay_order_id, amount: Math.round(total * 100), currency: 'INR', key_id: this.cfg.get('RAZORPAY_KEY_ID') || 'mock', mock: this.rzp.isMock };
+    const old = c.razorpay_order_id;
+    if (old) {
+      if (this.rzp.isMock) return this.savedOrder(c, old);
+      const state = await this.rzp.orderState(old);
+      if (state.paid) {
+        await this.charges.settle(id, { status: 'paid', pay_mode: 'razorpay', razorpay_payment_id: state.payment_id });
+        throw new BadRequestException('Charge is already paid');
+      }
+    }
     const o = await this.rzp.createOrder(total, `charge_${id}`);
     // two taps at once both reach here: only the first saves its order, the second returns the saved one (the customer pays one order)
-    const saved = await this.prisma.charge.updateMany({ where: { id, razorpay_order_id: null }, data: { razorpay_order_id: o.id, pay_mode: 'razorpay' } });
+    const saved = await this.prisma.charge.updateMany({ where: { id, status: 'pending', razorpay_order_id: old }, data: { razorpay_order_id: o.id, pay_mode: 'razorpay' } });
     if (saved.count === 0) {
       const now = await this.load(id);
-      if (now.razorpay_order_id) return { charge_id: Number(now.id), order_id: now.razorpay_order_id, amount: Math.round(total * 100), currency: 'INR', key_id: this.cfg.get('RAZORPAY_KEY_ID') || 'mock', mock: this.rzp.isMock };
+      if (now.status !== 'pending') throw new BadRequestException(`Charge is already ${now.status}`);
+      if (now.razorpay_order_id) return this.savedOrder(now, now.razorpay_order_id);
     }
     return { charge_id: Number(c.id), order_id: o.id, amount: o.amount, currency: o.currency, key_id: o.key_id, mock: o.mock };
+  }
+  private savedOrder(c: Charge, orderId: string) {
+    return { charge_id: Number(c.id), order_id: orderId, amount: Math.round(Number(c.total_amount) * 100), currency: 'INR', key_id: this.cfg.get('RAZORPAY_KEY_ID') || 'mock', mock: this.rzp.isMock };
   }
 
   /** DEV ONLY: with no Razorpay keys (mock gateway, non-production) the browser cannot sign a payment, so this settles the charge directly. */
