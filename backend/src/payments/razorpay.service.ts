@@ -28,19 +28,42 @@ export class RazorpayService {
     return 'mock-secret';
   }
 
+  private get basicAuth() { return 'Basic ' + Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64'); }
+
   async createOrder(amountRupees: number, receipt: string): Promise<GatewayOrder> {
     this.assertUsable();
     const amount = Math.round(amountRupees * 100);
     if (this.isMock) return { id: `order_mock_${randomBytes(8).toString('hex')}`, amount, currency: 'INR', key_id: 'mock', mock: true };
     const r = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: 'Basic ' + Buffer.from(`${this.keyId}:${this.keySecret}`).toString('base64') },
+      headers: { 'content-type': 'application/json', authorization: this.basicAuth },
       body: JSON.stringify({ amount, currency: 'INR', receipt: receipt.slice(0, 40) }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => { throw new ServiceUnavailableException('Payment gateway did not answer. Please try again.'); });
     if (!r.ok) { this.logger.error(`Razorpay order failed: ${r.status}`); throw new ServiceUnavailableException('Payment gateway error'); }
     const o: any = await r.json();
     return { id: o.id, amount: o.amount, currency: o.currency, key_id: this.keyId, mock: false };
+  }
+
+  /**
+   * Whether Razorpay already holds the money for a saved order. An order Razorpay does not know (400 / 404) counts as unpaid.
+   * Any other failure throws, so an order is never replaced without an answer about it.
+   */
+  async orderState(orderId: string): Promise<{ paid: boolean; payment_id?: string }> {
+    const path = `orders/${encodeURIComponent(orderId)}`;
+    const order = await this.read(path);
+    if (order?.status !== 'paid') return { paid: false };
+    const payments = await this.read(`${path}/payments`);
+    return { paid: true, payment_id: payments?.items?.find((p: any) => p.status === 'captured')?.id };
+  }
+  private async read(path: string): Promise<any> {
+    const r = await fetch(`https://api.razorpay.com/v1/${path}`, {
+      headers: { authorization: this.basicAuth },
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => { throw new ServiceUnavailableException('Payment gateway did not answer. Please try again.'); });
+    if (r.status === 400 || r.status === 404) return null;
+    if (!r.ok) { this.logger.error(`Razorpay order check failed: ${r.status}`); throw new ServiceUnavailableException('Payment gateway error'); }
+    return r.json();
   }
 
   /** Checkout signature = HMAC_SHA256(order_id|payment_id, key_secret). */
