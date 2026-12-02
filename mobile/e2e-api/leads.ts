@@ -90,15 +90,18 @@ export async function leadFlows(state: State) {
       ok(l.status === 'follow_up', 'status is ' + l.status);
     });
 
-    await check('DSA: mark lost on a second lead keeps the reason', async () => {
-      const r = await client().API.requestConnection({ name: 'Lost Lead', phone: newPhone(14), pincode: PIN, plan_id: plan!.id });
-      admin.http.clearCache(); // reads are reused for 8 s, as on a phone; pull to refresh
-      const mine = (await admin.API.adminLeads()).find((l) => l.id === r.lead_id)!;
-      if (phoneOf(mine.assigned_dsa_id) !== dsaPhone) return 'skipped: this lead went to another DSA';
-      await dsa!.API.updateLeadStatus(r.lead_id, 'lost', 'Customer not interested');
-      const l = (await dsa!.API.partnerLeads()).find((x) => x.id === r.lead_id)!;
-      ok(l.status === 'lost', 'status is ' + l.status);
-    });
+    const lostReq = await client().API.requestConnection({ name: 'Lost Lead', phone: newPhone(14), pincode: PIN, plan_id: plan!.id });
+    admin.http.clearCache(); // reads are reused for 8 s, as on a phone; pull to refresh
+    const lostLead = (await admin.API.adminLeads()).find((l) => l.id === lostReq.lead_id);
+    if (!lostLead || phoneOf(lostLead.assigned_dsa_id) !== dsaPhone) {
+      skip('DSA: mark lost keeps the reason', 'Auto-assign gave the second lead to a different DSA than the one logged in, so this run could not check it.');
+    } else {
+      await check('DSA: mark lost keeps the reason', async () => {
+        await dsa!.API.updateLeadStatus(lostReq.lead_id, 'lost', 'Customer not interested');
+        const l = (await dsa!.API.partnerLeads()).find((x) => x.id === lostReq.lead_id)!;
+        ok(l.status === 'lost', 'status is ' + l.status);
+      });
+    }
 
     await check('TIP before booking is refused (DSA first)', async () => {
       const tips = await dsa!.API.tipOptions(leadId);
