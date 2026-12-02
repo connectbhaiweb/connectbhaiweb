@@ -157,6 +157,30 @@ describe('expired session while using the app', () => {
   });
 });
 
+describe('a 401 that is not an expired session', () => {
+  // the server answers a wrong delete-account code with 401 "Incorrect OTP" (found on the live API, e2e-api/run.ts)
+  const wrongCode = (message: string) =>
+    fakeApi((c) => {
+      if (c.path === '/auth/login') return session();
+      if (c.path === '/auth/refresh') return { access_token: 'a2', refresh_token: 'r2' };
+      return reply(401, { message });
+    });
+
+  test('a wrong delete code shows the server message, not "Please log in again.", and keeps the login', async () => {
+    const s = wrongCode('Incorrect OTP');
+    await s.API.signInPassword('9000000042', 'x');
+    await expect(s.API.deleteMyAccount('000000')).rejects.toThrow('Incorrect OTP');
+    expect(s.API.me()).not.toBeNull();
+    expect(s.saved()).not.toBeNull();
+  });
+
+  test('a plain "Unauthorized" after a successful refresh still says to log in again', async () => {
+    const s = wrongCode('Unauthorized');
+    await s.API.signInPassword('9000000042', 'x');
+    await expect(s.http.get('/charges')).rejects.toThrow('Please log in again.');
+  });
+});
+
 describe('error messages on screen', () => {
   test.each([
     ['Network request failed', 'Cannot reach the server. Check your internet connection and try again.'],

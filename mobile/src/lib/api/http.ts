@@ -101,16 +101,22 @@ export function createHttp(config: { baseUrl: string; store: TokenStore; fetcher
 
   async function send<T>(method: string, path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
     let { response, data } = await raw(method, path, body, options.anon ? undefined : tokens?.access_token);
+    let retried = false;
     if (response.status === 401 && !options.anon && tokens) {
       const outcome = await refresh();
-      if (outcome === 'ok') ({ response, data } = await raw(method, path, body, tokens?.access_token));
+      if (outcome === 'ok') {
+        ({ response, data } = await raw(method, path, body, tokens?.access_token));
+        retried = true;
+      }
       // the server could not answer the refresh (restart, 5xx): the login is still valid, so this is not "log in again"
       else if (outcome === 'down') throw new AppError('Something went wrong. Please try again.');
     }
     if (!response.ok) {
       throw new AppError(
         response.status === 401 && !options.anon
-          ? 'Please log in again.'
+          ? retried && data?.message && data.message !== 'Unauthorized'
+            ? messageOf(data) // the fresh login was accepted, so this 401 is about the request (a wrong delete code says "Incorrect OTP")
+            : 'Please log in again.'
           : response.status === 429
             ? 'Too many attempts. Please wait a minute and try again.'
             : messageOf(data),
