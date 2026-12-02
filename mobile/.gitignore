@@ -12,3 +12,4 @@ expo-env.d.ts
 .DS_Store
 # local screenshots for stage reviews
 review/
+/e2e-api/last-run.json
