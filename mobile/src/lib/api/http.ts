@@ -8,6 +8,7 @@ export type TokenStore = {
   load: () => Promise<Tokens | null>;
   save: (tokens: Tokens | null) => Promise<void>;
 };
+type Refresh = 'ok' | 'refused' | 'down';
 export type RequestOptions = { anon?: boolean };
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
@@ -29,7 +30,7 @@ export const queryString = (query?: Query): string => {
 export function createHttp(config: { baseUrl: string; store: TokenStore; fetcher?: typeof fetch; onSignedOut?: () => void }) {
   const { baseUrl, store } = config;
   let tokens: Tokens | null = null;
-  let refreshing: Promise<boolean> | null = null;
+  let refreshing: Promise<Refresh> | null = null;
   const getCache = new Map<string, { p: Promise<any>; t: number }>();
   const signedOut = new Set<() => void>(config.onSignedOut ? [config.onSignedOut] : []);
 
@@ -77,20 +78,21 @@ export function createHttp(config: { baseUrl: string; store: TokenStore; fetcher
   }
 
   /* Requests that fail together share one refresh, so the refresh token is only used once. */
-  function refresh(): Promise<boolean> {
+  function refresh(): Promise<Refresh> {
     refreshing ||= (async () => {
-      if (!tokens?.refresh_token) return false;
+      if (!tokens?.refresh_token) return 'refused';
       const { response, data } = await raw('POST', '/auth/refresh', { refresh_token: tokens.refresh_token });
       if (!response.ok) {
         // only a refused refresh token ends the login; a server error or restart keeps it
         if (response.status === 401 || response.status === 403) {
           await setTokens(null);
           signedOut.forEach((f) => f());
+          return 'refused';
         }
-        return false;
+        return 'down';
       }
       await setTokens({ access_token: data.access_token, refresh_token: data.refresh_token });
-      return true;
+      return 'ok';
     })().finally(() => {
       refreshing = null;
     });
@@ -99,8 +101,11 @@ export function createHttp(config: { baseUrl: string; store: TokenStore; fetcher
 
   async function send<T>(method: string, path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
     let { response, data } = await raw(method, path, body, options.anon ? undefined : tokens?.access_token);
-    if (response.status === 401 && !options.anon && tokens && (await refresh())) {
-      ({ response, data } = await raw(method, path, body, tokens?.access_token));
+    if (response.status === 401 && !options.anon && tokens) {
+      const outcome = await refresh();
+      if (outcome === 'ok') ({ response, data } = await raw(method, path, body, tokens?.access_token));
+      // the server could not answer the refresh (restart, 5xx): the login is still valid, so this is not "log in again"
+      else if (outcome === 'down') throw new AppError('Something went wrong. Please try again.');
     }
     if (!response.ok) {
       throw new AppError(

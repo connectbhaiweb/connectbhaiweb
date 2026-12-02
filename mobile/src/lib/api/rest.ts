@@ -657,6 +657,7 @@ export function createRest(deps: RestDeps) {
       return true;
     },
     async deleteMyAccount(code: string) {
+      if (!me) fail('Please log in again.'); // the session ended while the dialog was open
       await del('/users/me', { phone: me!.phone, code });
       await http.setTokens(null);
       me = null;

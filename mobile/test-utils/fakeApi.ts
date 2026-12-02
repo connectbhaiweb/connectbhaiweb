@@ -31,7 +31,7 @@ export function fakeApi(handler: (call: Call) => Response | unknown, options: { 
     fetcher: options.upload,
     wait: async () => {},
   });
-  return { API, http, calls, saved: () => saved, put: (t: Tokens) => (saved = t) };
+  return { API, http, calls, kv, saved: () => saved, put: (t: Tokens) => (saved = t) };
 }
 
 export const apiUser = (role: string, over: Record<string, unknown> = {}) => ({ id: 7, role, name: 'Asha', phone: '9000000042', email: null, ...over });
