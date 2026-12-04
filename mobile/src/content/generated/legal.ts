@@ -177,7 +177,8 @@ export const LEGAL: Record<string, { title: string; updated: string; blocks: Leg
     "list": [
      "Your profile, messages and Care plan data are removed.",
      "Invoices and payment records we must keep by law stay, without your profile linked to them.",
-     "Open connection requests are cancelled. Partners with pending payouts are settled first."
+     "Your connection requests are not cancelled. They stay with the partner handling them, without your name, mobile number, email or address.",
+     "Open requests, dues and pending payouts do not stop the deletion. A DSA or TIP partner's payouts, charges, tickets and messages are deleted with the account."
     ]
    }
   ]

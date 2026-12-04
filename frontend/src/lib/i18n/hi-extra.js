@@ -133,6 +133,8 @@ export const EXTRA = {
   "Go to the home page": "होम पेज पर जाएं", "Run a speed test": "स्पीड टेस्ट चलाएं",
   "Run the free Wi-Fi speed test": "मुफ्त Wi-Fi स्पीड टेस्ट चलाएं",
   "How the Care plan fixes router and Wi-Fi problems": "Care प्लान राउटर और Wi-Fi की समस्या कैसे ठीक करता है",
+  "Your connection requests are not cancelled. They stay with the partner handling them, without your name, mobile number, email or address.": "आपकी कनेक्शन रिक्वेस्ट रद्द नहीं होतीं। वे आपके नाम, मोबाइल नंबर, ईमेल और पते के बिना उन्हें संभाल रहे पार्टनर के पास रहती हैं।",
+  "Open requests, dues and pending payouts do not stop the deletion. A DSA or TIP partner's payouts, charges, tickets and messages are deleted with the account.": "खुली रिक्वेस्ट, बकाया और लंबित पेआउट से खाता हटाना नहीं रुकता। DSA या TIP पार्टनर के पेआउट, चार्ज, टिकट और संदेश खाते के साथ हट जाते हैं।"
 };
 
 export const EXTRA_PATTERNS = [

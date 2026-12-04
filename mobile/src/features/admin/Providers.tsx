@@ -18,7 +18,7 @@ import { usePullRefresh } from '../dashboard/refresh';
 function ProviderForm({ p, onDone }: { p?: Provider; onDone: () => void }) {
   const overlay = useOverlay();
   const [busy, guard] = useGuard();
-  const { values: v, errors: e, set, check } = useForm({ name: p?.name || '', kind: p?.kind || 'local_isp', website: p?.website || '' });
+  const { values: v, errors: e, set, check } = useForm({ name: p?.brand || p?.name || '', kind: p?.kind || 'local_isp', website: p?.website || '' });
   return (
     <View style={{ gap: 12 }}>
       <DialogTitle title={p ? 'Edit provider' : 'Add provider'} />

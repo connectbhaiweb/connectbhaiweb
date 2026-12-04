@@ -115,7 +115,7 @@ export const mapCharge = (c: Raw): Charge => ({
 
 export const mapTicket = (t: Raw) => ({
   id: S(t.id), ref_code: t.ticket_code as string, customer_id: S(t.raised_by), booking_id: t.lead ? 'lead:' + t.lead_id : null, lead_id: S(t.lead_id), type: 'complaint',
-  category: String(t.category || 'other').replace(/_/g, ' '), subject: t.subject as string, description: (t.description || t.subject) as string, status: t.status as string,
+  category: String(t.category || 'other').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), subject: t.subject as string, description: (t.description || t.subject) as string, status: t.status as string,
   assigned_tip_id: S(t.assigned_to), resolution_note: null, created_at: t.created_at as string, resolved_at: t.resolved_at as string | null, priority: t.priority,
   booking: t.lead
     ? { ref_code: t.lead.ref_code, lead: { name: t.lead.customer_name, phone: t.lead.customer_phone, ref_code: t.lead.ref_code, pincode: t.lead.pincode }, plan: t.lead.plan ? mapPlan({ ...t.lead.plan, id: 0 }) : null }

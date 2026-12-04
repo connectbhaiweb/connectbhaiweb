@@ -18,7 +18,8 @@ export default function Page() {
       <ul>
         <li>Your profile, messages and Care plan data are removed.</li>
         <li>Invoices and payment records we must keep by law stay, without your profile linked to them.</li>
-        <li>Open connection requests are cancelled. Partners with pending payouts are settled first.</li>
+        <li>Your connection requests are not cancelled. They stay with the partner handling them, without your name, mobile number, email or address.</li>
+        <li>Open requests, dues and pending payouts do not stop the deletion. A DSA or TIP partner&apos;s payouts, charges, tickets and messages are deleted with the account.</li>
       </ul>
     </LegalPage>
   );

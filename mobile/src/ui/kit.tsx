@@ -131,8 +131,8 @@ export function Facts({ rows }: { rows: [string, string, boolean?][] }) {
     <View style={{ gap: 6 }}>
       {rows.map(([label, value, raw]) => (
         <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, borderTopWidth: 1, borderStyle: 'dashed', borderColor: colors.line, paddingTop: 6 }}>
-          <T s={14} c={colors.muted}>{label}</T>
-          <T s={14} w={700} raw={raw} style={{ flexShrink: 1, textAlign: 'right' }}>{value}</T>
+          <T s={14} c={colors.muted} style={{ flex: 1 }}>{label}</T>
+          <T s={14} w={700} raw={raw} style={{ maxWidth: '65%', textAlign: 'right' }}>{value}</T>
         </View>
       ))}
     </View>

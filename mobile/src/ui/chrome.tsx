@@ -1,6 +1,7 @@
 /* The frame of every public page: trust strip, header with menu, footer, floating Back, WhatsApp and Top buttons.
    Same order and wording as the website at phone width. */
 import { usePathname, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { ArrowLeft, ArrowUp, Clock, Headphones, Menu, Phone, Scale, ShieldCheck, Wifi, X } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
@@ -193,6 +194,7 @@ export function OfflineScreen() {
   const { retry } = useSession();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
+      <StatusBar style="dark" />
       <Wifi size={44} color={colors.muted} />
       <T f="display" s={22} w={700} center>You are offline</T>
       <T c={colors.muted} center>Check your internet connection and try again.</T>

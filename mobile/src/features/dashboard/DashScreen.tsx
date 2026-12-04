@@ -179,7 +179,7 @@ export function DashScreen({ role, current, counts, onNavigate, onRefresh, refre
                 <Icon size={26} strokeWidth={1.7} color={on ? '#0855D9' : '#152052'} />
                 {dot(badge, counts[tab]) ? <View accessibilityLabel={t(`${counts[tab]} new`)} style={{ position: 'absolute', top: -1, right: -3, width: 9, height: 9, borderRadius: 5, backgroundColor: '#FF4D4F', borderWidth: 2, borderColor: colors.white }} /> : null}
               </View>
-              <T s={12.5} w={on ? 700 : 500} c={on ? '#0855D9' : '#152052'} lh={16} numberOfLines={1}>{short || label}</T>
+              <T s={12.5} w={on ? 700 : 500} c={on ? '#0855D9' : '#152052'} lh={16} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{short || label}</T>
             </Pressable>
           );
         })}
