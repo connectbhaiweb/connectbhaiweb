@@ -8,6 +8,7 @@ import { areaIndex } from "./areas";
 import { dashboard as dashStats, fetchPage, partnerTotals, money as moneyStats, payables, carePlanSummary } from "./paging";
 import { cachedRow, clearServerTables, fillServerTables, initServerTables, resetServerTable, serverTable } from "./serverTable";
 import { publish } from "./runtime";
+import { IS_PRODUCTION } from "../site";
 import { pinChipsIn, pinSuggest, pinSuggestBlur, pinSuggestKey } from "./pinSuggest";
 import { ROLE_HOME, ROLE_NAME, initials, pathFor } from "./shared";
 /* =====================================================================
@@ -1054,7 +1055,7 @@ function openLogin(tab) {
       ${field("pl-pw", "Password", `<input id="pl-pw" name="password" type="password" autocomplete="current-password">`)}
       <button class="btn btn-primary" type="submit">Log in</button></form>
       <p class="small" style="margin-top:10px"><button class="linkbtn" data-act="forgot-pw" type="button">Forgot password?</button> <span class="muted">Reset it with an OTP on WhatsApp.</span></p>`}
-    ${otp ? "" : `<div class="row" style="margin-top:14px;gap:6px"><button class="chip" type="button" data-act="fill-admin">Admin</button><span class="small muted">Fills the admin username. Enter the password and tap Log in.</span></div>`}`);
+    ${otp || IS_PRODUCTION ? "" : `<div class="row" style="margin-top:14px;gap:6px"><button class="chip" type="button" data-act="fill-admin">Admin</button><span class="small muted">Fills the admin username. Enter the password and tap Log in.</span></div>`}`);
 }
 function openForgot() {
   openModal(`<h2>Reset your password</h2><p class="muted" style="margin:4px 0 14px">Enter your registered mobile number. We'll send an OTP on WhatsApp, then you set a new password.</p>
