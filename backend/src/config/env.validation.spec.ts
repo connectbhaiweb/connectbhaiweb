@@ -32,10 +32,9 @@ describe('env validation', () => {
     expect(run({ NODE_ENV: 'production' }).error?.message).toMatch(/APP_ENV must be set/);
     expect(run({ NODE_ENV: 'production', APP_ENV: 'staging' }).error).toBeUndefined();
   });
-  it('a Razorpay key id needs its secret, and production also the webhook secret', () => {
+  it('a Razorpay key id needs its secret; the webhook secret is optional', () => {
     expect(run({ RAZORPAY_KEY_ID: 'rzp_test_x' }).error?.message).toMatch(/RAZORPAY_KEY_SECRET is required/);
-    expect(run({ APP_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 's' }).error?.message).toMatch(/RAZORPAY_WEBHOOK_SECRET is required/);
-    expect(run({ APP_ENV: 'production', RAZORPAY_KEY_ID: 'rzp_live_x', RAZORPAY_KEY_SECRET: 's', RAZORPAY_WEBHOOK_SECRET: 'w' }).error).toBeUndefined();
+    expect(run({ APP_ENV: 'production', CLOUDINARY_CLOUD_NAME: 'c', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's', RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: 's' }).error?.message ?? '').not.toMatch(/RAZORPAY/);
   });
   it('rejects bad values', () => {
     expect(run({ PORT: 99999 }).error).toBeDefined();

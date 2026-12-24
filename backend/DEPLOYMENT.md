@@ -33,7 +33,7 @@ Health checks: `GET /health` (is the process up) and `GET /health/ready` (also c
 | `GST_HOME_STATE_CODE` | no | state code for the CGST+SGST / IGST split (default `23`). Fees, GST % and auto-assign are not env settings: they live in the `app_settings` table and the admin changes them in the app (Admin > Billing) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | yes | all uploads. Production refuses to start without them |
 | `CLOUDINARY_DELIVERY_URL`, `CLOUDINARY_API_URL` | no | defaults to Cloudinary's hosts; change for a custom domain / CDN |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | for payments | without them online payments answer "not configured" in production |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | for payments | without the key id and secret online payments answer "not configured" in production; the webhook secret is optional (without it Razorpay webhooks are rejected) |
 | `AISENSY_API_KEY` | for WhatsApp | without it messages are only logged |
 | `PAYMENT_REMINDER_MINUTES` | no | minutes after a TIP registers before the unpaid-payment WhatsApp reminder (default 30) |
 | `FEEDBACK_DELAY_HOURS` | no | hours after installation before the feedback WhatsApp is sent (default 24) |
@@ -56,7 +56,7 @@ On a hosting platform: create a service from the repository with root directory 
 
 - Log in as admin with `SEED_ADMIN_PHONE` / `SEED_ADMIN_PASSWORD`, then change the password policy in your process (admin password changes are done by the system owner).
 - Deploy the website (`frontend`) with `NEXT_PUBLIC_API_URL=https://YOUR-API-HOST/api/v1`, then set the API's `FRONTEND_URL` to the website address and redeploy the API.
-- Add the Razorpay webhook (`POST /api/v1/payments/razorpay/webhook`) in the Razorpay dashboard and set `RAZORPAY_WEBHOOK_SECRET`.
+- Optional: add the Razorpay webhook (`POST /api/v1/payments/razorpay/webhook`) in the Razorpay dashboard and set `RAZORPAY_WEBHOOK_SECRET`.
 - Take regular MySQL backups; they hold all business data.
 
 ## WhatsApp messages (AiSensy)
