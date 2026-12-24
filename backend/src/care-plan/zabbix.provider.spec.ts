@@ -2,8 +2,8 @@ import { ZabbixProvider } from './zabbix.provider';
 
 const secs = (msAgo = 0) => String(Math.floor((Date.now() - msAgo) / 1000));
 const tags = (pon: string, onu: string) => [{ tag: 'pon', value: pon }, { tag: 'onu_id', value: onu }, { tag: 'component', value: 'onu' }];
-const serial = (onu: string, value: string, hostid = '1') => ({ hostid, key_: `onu.serial[1.${onu}]`, lastvalue: value, lastclock: secs(), tags: tags('1', onu) });
-const status = (onu: string, value: string, msAgo = 0, hostid = '1') => ({ hostid, key_: `onu.status[${Number(onu) + 4}]`, lastvalue: value, lastclock: secs(msAgo), tags: tags('1', onu) });
+const serial = (onu: string, value: string, hostid = '1') => ({ hostid, key_: `v1600d.onu.mac[1.${onu}]`, lastvalue: value, lastclock: secs(), tags: tags('1', onu) });
+const status = (onu: string, value: string, msAgo = 0, hostid = '1') => ({ hostid, key_: `v1600d.onu.status[1.${onu}]`, lastvalue: value, lastclock: secs(msAgo), tags: tags('1', onu) });
 
 const env = { ZABBIX_API_URL: 'http://zabbix.test/api_jsonrpc.php', ZABBIX_API_TOKEN: 'test-token' };
 const make = (values: Record<string, string> = env) => new ZabbixProvider({ get: (k: string) => values[k] } as any);
@@ -32,7 +32,7 @@ describe('ZabbixProvider', () => {
     expect(init.body).not.toContain('test-token');
   });
 
-  it('pairs each serial with the status of the same PON port: 1 is online, 2 is offline', async () => {
+  it('pairs each serial with the status of the same PON port: 1 is online, anything else is offline', async () => {
     answer({ result: [serial('2', 'GPON00000002'), status('3', '2'), serial('3', 'GPON00000003'), status('2', '1')] });
     const onus = await make().onus();
     expect(onus.get('GPON00000002')!.online).toBe(true);
@@ -51,11 +51,11 @@ describe('ZabbixProvider', () => {
     expect(['OLD1', 'OLD2'].map((s) => onus.get(s)!.online)).toEqual([true, false]);
   });
 
-  it('reports "unknown" only when Zabbix has no up or down value', async () => {
+  it('reports "unknown" only when Zabbix has no value', async () => {
     const neverRead = { ...status('2', '0'), lastclock: '0' };
-    answer({ result: [serial('1', 'NONE'), serial('2', 'NEVER'), neverRead, serial('4', 'ODD'), status('4', '4')] });
+    answer({ result: [serial('1', 'NONE'), serial('2', 'NEVER'), neverRead, serial('4', 'EMPTY'), status('4', '')] });
     const onus = await make().onus();
-    expect(['NONE', 'NEVER', 'ODD'].map((s) => onus.get(s)!.online)).toEqual([null, null, null]);
+    expect(['NONE', 'NEVER', 'EMPTY'].map((s) => onus.get(s)!.online)).toEqual([null, null, null]);
   });
 
   it('does not match customers to ONUs that have no serial number', async () => {
@@ -72,10 +72,10 @@ describe('ZabbixProvider', () => {
   });
 
   it('lists every ONU with its name, OLT, zone and partner, including one without a serial', async () => {
-    const items = [{ ...serial('10', 'AAA'), name: 'ONU 1/10 (AAA) Serial' }, status('10', '1'), { ...serial('2', ''), name: 'ONU 1/2 ({$ONU_SN:"1.2"}) Serial' }, status('2', '2')];
+    const items = [{ ...serial('10', 'AAA'), tags: [...tags('1', '10'), { tag: 'onu_name', value: 'EPON01ONU10' }] }, status('10', '1'), { ...serial('2', '') }, status('2', '2')];
     fetchMock = jest.spyOn(global, 'fetch').mockImplementation(async (_u, init: any) => ({ ok: true, json: async () => ({ result: JSON.parse(init.body).method === 'item.get' ? items : [{ hostid: '1', name: 'OLT-1', tags: [{ tag: 'zone', value: 'North' }, { tag: 'partner', value: 'lab' }] }] }) }) as any);
     const list = await make().list();
-    expect(list.map((o) => [o.name, o.serial, o.online, o.olt, o.zone, o.partner])).toEqual([['ONU 1/2', '', false, 'OLT-1', 'North', 'lab'], ['ONU 1/10', 'AAA', true, 'OLT-1', 'North', 'lab']]);
+    expect(list.map((o) => [o.name, o.serial, o.online, o.olt, o.zone, o.partner])).toEqual([['EPON01ONU10', 'AAA', true, 'OLT-1', 'North', 'lab'], ['ONU 1/2', '', false, 'OLT-1', 'North', 'lab']]);
     expect(fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).method)).toEqual(['item.get', 'host.get']);
   });
 

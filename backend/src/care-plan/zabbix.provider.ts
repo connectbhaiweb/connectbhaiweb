@@ -12,8 +12,9 @@ type Host = { hostid: string; name: string; tags?: Tag[] };
 /**
  * Zabbix gateway for ONUs that have no TR-069 (so GenieACS never hears from them). Read-only, and status only.
  * The OLT host carries two items per ONU, tied together by the tags `pon` and `onu_id`:
- *   onu.serial[..]  the ONU serial number (how a customer is matched)
- *   onu.status[..]  SNMP ifOperStatus: 1 = up, 2 = down
+ *   <vendor>.onu.mac[..]     the ONU's MAC address: its "serial" here, and how a customer is matched (EPON has no serial)
+ *   <vendor>.onu.status[..]  1 = online, any other value = offline
+ * and each item has the tag `onu_name`.
  * The status is shown as Zabbix has it, however old its last reading is; "unknown" only when Zabbix has no up / down value.
  * With ZABBIX_API_URL or ZABBIX_API_TOKEN empty it is switched off and nothing changes.
  */
@@ -79,7 +80,7 @@ export class ZabbixProvider {
   }
 
   private async load() {
-    return this.read(await this.call('item.get', { output: ['hostid', 'key_', 'name', 'lastvalue', 'lastclock'], selectTags: 'extend', monitored: true, search: { key_: ['onu.serial[', 'onu.status['] }, searchByAny: true, startSearch: true }));
+    return this.read(await this.call('item.get', { output: ['hostid', 'key_', 'name', 'lastvalue', 'lastclock'], selectTags: 'extend', monitored: true, filter: { status: '0' }, search: { key_: ['.onu.mac[', '.onu.status['] }, searchByAny: true }));
   }
 
   private read(items: Item[]) {
@@ -88,16 +89,15 @@ export class ZabbixProvider {
       const pon = tagOf(i, 'pon'), onu = tagOf(i, 'onu_id');
       return pon && onu ? `${i.hostid}/${pon}/${onu}` : null;
     };
-    const status = new Map(items.filter((i) => i.key_.startsWith('onu.status[')).map((i) => [slot(i), i]));
+    const status = new Map(items.filter((i) => i.key_.includes('.onu.status[')).map((i) => [slot(i), i]));
     const out: ZabbixOnu[] = [];
     for (const i of items) {
       const at = slot(i), serial = (i.lastvalue ?? '').trim();
-      if (!i.key_.startsWith('onu.serial[') || !at) continue;
+      if (!i.key_.includes('.onu.mac[') || !at) continue;
       const s = status.get(at);
       const checked = s && Number(s.lastclock) ? new Date(Number(s.lastclock) * 1000) : null;
-      const online = !checked ? null : s!.lastvalue === '1' ? true : ['2', '6', '7'].includes(s!.lastvalue) ? false : null;
-      // Zabbix names the port "ONU 1/4 (<serial>) Serial": the part before the bracket is the ONU's name
-      const name = i.name?.replace(/\s*\(.*$/, '').trim() || `ONU ${tagOf(i, 'pon')}/${tagOf(i, 'onu_id')}`;
+      const online = !checked || !s!.lastvalue ? null : s!.lastvalue === '1';
+      const name = tagOf(i, 'onu_name')?.trim() || `ONU ${tagOf(i, 'pon')}/${tagOf(i, 'onu_id')}`;
       out.push({ serial, online, checked_at: checked, hostid: i.hostid, name });
     }
     return out;
