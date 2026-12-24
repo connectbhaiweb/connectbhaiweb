@@ -66,6 +66,7 @@ export default function CarePlanPage({ base, tab }) {
   const [linkFor, setLinkFor] = useState(null), [cands, setCands] = useState(null), [pick, setPick] = useState(""), [linkBusy, setLinkBusy] = useState(false), [linkErr, setLinkErr] = useState("");
   const [careBusy, setCareBusy] = useState("");
   const [source, setSource] = useState("genie");   // admin: which tab of the fetched routers
+  const [olt, setOlt] = useState("");   // admin, Zabbix tab: one OLT, or "" for all
   const activateCare = async d => {   // admin: switch Care plan on for this modem's customer
     setCareBusy(d.id); setAcsErr("");
     try { const { API } = await import("@/lib/connectbhai/api"); await API.carePlanCharge(d.linked_to.id); await fetchAcs(); }
@@ -131,6 +132,8 @@ export default function CarePlanPage({ base, tab }) {
       {role === "admin" && acsErr && <p className="pt-muted" role="alert">{acsErr}</p>}
       {role === "admin" && acs && (() => {
         const genie = acs.items.filter(d => d.source !== "zabbix"), zbx = acs.items.filter(d => d.source === "zabbix");
+        const olts = acs.olts || [...new Set(zbx.map(d => d.olt).filter(Boolean))];
+        const zbxRows = olt ? zbx.filter(d => d.olt === olt) : zbx;
         // customer, Care plan and linking work the same in both tabs
         const custCell = (d, label) => <span role="cell" className="pt-name" data-l={label}><span><b>{d.linked_to ? d.linked_to.customer_name : "Not linked yet"}</b><small>{d.linked_to ? d.linked_to.ref_code : "no customer"}</small></span></span>;
         const careCell = d => <span role="cell" data-l="Care plan">{!d.linked_to ? "—" : d.linked_to.care_plan_active ? <Chip label="Active" tone="green" /> : <><Chip label="Not active" tone="red" /> <button type="button" className="cu-btn cu-btn-soft" onClick={() => activateCare(d)} disabled={careBusy === d.id}>{careBusy === d.id ? "Adding…" : "Buy Care plan"}</button></>}</span>;
@@ -141,13 +144,19 @@ export default function CarePlanPage({ base, tab }) {
               <div className="pt-filters" role="tablist" aria-label="Router source">
                 {[["genie", "Genie", genie.length], ["zabbix", "Zabbix", zbx.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={source === k} onClick={() => setSource(k)}>{`${l} (${n})`}</button>)}
               </div>
+              {source === "zabbix" && olts.length > 0 && <div className="cp-acts"><label className="cp-search"><span className="pt-sr">OLT</span>
+                <select value={olt} onChange={e => setOlt(e.target.value)} aria-label="OLT">
+                  <option value="">All OLTs</option>
+                  {olts.map(n => <option key={n} value={n}>{`${n} (${zbx.filter(d => d.olt === n).length})`}</option>)}
+                </select>
+              </label></div>}
               {/* a new box per tab, and when its table appears or goes: the search bar and pager added around a table (tableTools.js) leave with it */}
-              <div key={`${source}-${(source === "zabbix" ? zbx : genie).length > 0}`}>{source === "zabbix" ? <>
+              <div key={`${source}-${olt}-${(source === "zabbix" ? zbxRows : genie).length > 0}`}>{source === "zabbix" ? <>
                 {acs.zabbix_error && <p className="pt-muted" role="alert">{acs.zabbix_error}</p>}
-                {zbx.length ? (
+                {zbxRows.length ? (
                   <div className="pt-table cp-table cp-zbx" role="table" aria-label="ONUs in Zabbix">
                     <div className="pt-tr pt-th" role="row">{ZBX_COLS.map(h => <span key={h} role="columnheader">{h}</span>)}</div>
-                    {zbx.map(d => (
+                    {zbxRows.map(d => (
                       <div className="pt-tr" role="row" key={d.id}>
                         <span role="cell" data-l="OLT" className="pt-ell">{d.olt || "—"}</span>
                         <span role="cell" data-l="Zone" className="pt-ell">{d.zone || "—"}</span>
@@ -159,7 +168,7 @@ export default function CarePlanPage({ base, tab }) {
                       </div>
                     ))}
                   </div>
-                ) : !acs.zabbix_error && <p className="pt-muted">Zabbix has no ONUs.</p>}
+                ) : !acs.zabbix_error && <p className="pt-muted">{olt ? "This OLT has no ONUs." : "Zabbix has no ONUs."}</p>}
               </> : genie.length ? (
                 <div className="pt-table cp-table" role="table" aria-label="Modems in Genie">
                   <div className="pt-tr pt-th" role="row">{["Customer", "Status", "IP", "Last seen", "Model", "SSID", "Firmware", "Care plan", "Linked"].map(h => <span key={h} role="columnheader">{h}</span>)}</div>

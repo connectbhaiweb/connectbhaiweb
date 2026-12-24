@@ -65,6 +65,13 @@ export class ZabbixProvider {
       .sort((x, y) => `${x.olt} ${x.name}`.localeCompare(`${y.olt} ${y.name}`, 'en', { numeric: true }));
   }
 
+  /** Every OLT the token can see, by name (also a switched-off one, which has no ONUs). */
+  async olts(): Promise<string[]> {
+    if (!this.isConfigured) return [];
+    const hosts: Host[] = await this.call('host.get', { output: ['hostid', 'name'] });
+    return hosts.map((h) => h.name).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  }
+
   /** One read-only Zabbix API call. */
   private async call(method: 'item.get' | 'host.get', params: object): Promise<any[]> {
     const r = await fetch(this.cfg.get<string>('ZABBIX_API_URL')!, {

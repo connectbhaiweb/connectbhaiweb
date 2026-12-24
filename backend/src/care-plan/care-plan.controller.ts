@@ -171,7 +171,7 @@ export class CarePlanController {
     let items: (AcsListedDevice & { source?: 'zabbix'; ont_name?: string; olt?: string | null; zone?: string | null; partner?: string | null; read_at?: string | null })[];
     try { items = await this.acs.listDevices(); } catch { throw new ServiceUnavailableException('GenieACS could not be reached. Check /api/v1/health/acs.'); }
     const serialKey = (s: string | null | undefined) => (s ? ZabbixProvider.key(s) : '');
-    let zabbixError: string | undefined;
+    let zabbixError: string | undefined, olts: string[] | undefined;
     if (this.zbx?.isConfigured) {
       try {
         const inAcs = new Set(items.map((d) => serialKey(d.serial)));
@@ -181,6 +181,7 @@ export class CarePlanController {
           ont_name: o.name, olt: o.olt, zone: o.zone, partner: o.partner, read_at: o.checked_at?.toISOString() ?? null,
           last_inform: o.online ? o.checked_at!.toISOString() : null, manufacturer: null, model: null, firmware: null, rx_power_dbm: null, wifi_ssid: null, ip: null,
         }))];
+        olts = await this.zbx.olts();
       } catch { zabbixError = 'Zabbix could not be reached, so its ONUs are not listed.'; }
     }
     const linked = await this.prisma.carePlanDevice.findMany({ select: { genieacs_device_id: true, serial_number: true, is_active: true, lead: { select: { id: true, ref_code: true, customer_name: true, care_plan: true } } } });
@@ -192,7 +193,7 @@ export class CarePlanController {
     const bks = serials.length ? await this.prisma.booking.findMany({ where: { router_serial: { in: serials }, status: 'completed' }, orderBy: { id: 'asc' }, select: { router_serial: true, lead: { select: { id: true, ref_code: true, customer_name: true, care_plan: true } } } }) : [];
     const byBooking = new Map(bks.map((b) => [serialKey(b.router_serial), { id: Number(b.lead.id), ref_code: b.lead.ref_code, customer_name: b.lead.customer_name, care_plan_active: b.lead.care_plan }]));
     return {
-      mock: this.acs.isMock && !this.zbx?.isConfigured, total: items.length, ...(zabbixError ? { zabbix_error: zabbixError } : {}),
+      mock: this.acs.isMock && !this.zbx?.isConfigured, total: items.length, ...(zabbixError ? { zabbix_error: zabbixError } : {}), ...(olts ? { olts } : {}),
       items: items.map((d) => ({ ...d, linked_to: byId.get(d.id) ?? (d.serial ? bySerial.get(serialKey(d.serial)) ?? byBooking.get(serialKey(d.serial)) : undefined) ?? null })),
     };
   }

@@ -52,7 +52,7 @@ export const EXTRA = {
   "Make connection": "कनेक्शन बनाएं",
   "Recommended": "सुझाया गया",
   "Fetch routers": "राउटर लाएं", "Routers ({n})": "राउटर ({n})", "Could not fetch routers.": "राउटर नहीं ला पाए।", "Router source": "राउटर का स्रोत",
-  "OLT": "OLT", "Zone": "ज़ोन", "ONT name": "ONT का नाम", "Partner": "पार्टनर", "Last read": "आखिरी रीडिंग", "No serial": "सीरियल नहीं", "Zabbix has no ONUs.": "Zabbix में कोई ONU नहीं है।",
+  "OLT": "OLT", "Zone": "ज़ोन", "ONT name": "ONT का नाम", "Partner": "पार्टनर", "Last read": "आखिरी रीडिंग", "No serial": "सीरियल नहीं", "Zabbix has no ONUs.": "Zabbix में कोई ONU नहीं है।", "All OLTs": "सभी OLT", "This OLT has no ONUs.": "इस OLT पर कोई ONU नहीं है।",
   "Refresh": "रीफ़्रेश करें", "Refreshing…": "रीफ़्रेश हो रहा है…", "Could not refresh the status.": "स्थिति रीफ़्रेश नहीं हो पाई।",
   "Whether your router is online or offline.": "आपका राउटर ऑनलाइन है या ऑफलाइन।",
   "Zabbix could not be reached, so its ONUs are not listed.": "Zabbix से संपर्क नहीं हो पाया, इसलिए उसके ONU सूची में नहीं हैं।",
