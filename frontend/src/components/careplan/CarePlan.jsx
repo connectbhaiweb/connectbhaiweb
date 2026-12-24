@@ -141,15 +141,17 @@ export default function CarePlanPage({ base, tab }) {
         return (
           <Card title={`Routers (${acs.total})`} Icon={Router}>
             {acs.mock ? <p className="pt-muted">Genie is not connected on this server (mock mode), so there is nothing to list.</p> : <>
-              <div className="pt-filters" role="tablist" aria-label="Router source">
-                {[["genie", "Genie", genie.length], ["zabbix", "Zabbix", zbx.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={source === k} onClick={() => setSource(k)}>{`${l} (${n})`}</button>)}
+              <div className="cp-srcbar">
+                <div className="pt-filters" role="tablist" aria-label="Router source">
+                  {[["genie", "Genie", genie.length], ["zabbix", "Zabbix", zbx.length]].map(([k, l, n]) => <button key={k} type="button" role="tab" aria-selected={source === k} onClick={() => setSource(k)}>{`${l} (${n})`}</button>)}
+                </div>
+                {source === "zabbix" && olts.length > 0 && <label className="cp-olt"><span>OLT</span>
+                  <select value={olt} onChange={e => setOlt(e.target.value)}>
+                    <option value="">All OLTs</option>
+                    {olts.map(n => <option key={n} value={n}>{`${n} (${zbx.filter(d => d.olt === n).length})`}</option>)}
+                  </select>
+                </label>}
               </div>
-              {source === "zabbix" && olts.length > 0 && <div className="cp-acts"><label className="cp-search"><span className="pt-sr">OLT</span>
-                <select value={olt} onChange={e => setOlt(e.target.value)} aria-label="OLT">
-                  <option value="">All OLTs</option>
-                  {olts.map(n => <option key={n} value={n}>{`${n} (${zbx.filter(d => d.olt === n).length})`}</option>)}
-                </select>
-              </label></div>}
               {/* a new box per tab, and when its table appears or goes: the search bar and pager added around a table (tableTools.js) leave with it */}
               <div key={`${source}-${olt}-${(source === "zabbix" ? zbxRows : genie).length > 0}`}>{source === "zabbix" ? <>
                 {acs.zabbix_error && <p className="pt-muted" role="alert">{acs.zabbix_error}</p>}
