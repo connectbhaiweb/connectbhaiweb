@@ -64,7 +64,7 @@ test('a failed read is not remembered: the next try asks the server again', asyn
     if (down) throw new Error('offline');
     return { ok: 1 };
   });
-  await expect(s.http.get('/cities')).rejects.toThrow('Cannot reach the Connect Bhai server. Check that the API is running.');
+  await expect(s.http.get('/cities')).rejects.toThrow('Cannot reach the server. Check your internet connection and try again.');
   down = false;
   await expect(s.http.get('/cities')).resolves.toEqual({ ok: 1 });
 });
@@ -79,7 +79,7 @@ test('a request that times out is cancelled and reports the network message', as
     });
     const pending = http.get('/cities').catch((e: Error) => e.message);
     await jest.advanceTimersByTimeAsync(30001);
-    expect(await pending).toBe('Cannot reach the Connect Bhai server. Check that the API is running.');
+    expect(await pending).toBe('Cannot reach the server. Check your internet connection and try again.');
   } finally {
     jest.useRealTimers();
   }

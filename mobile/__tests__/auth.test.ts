@@ -32,7 +32,7 @@ describe('password login', () => {
     const s = fakeApi(() => {
       throw new Error('Network request failed');
     });
-    await expect(s.API.signInPassword('9000000042', 'x')).rejects.toThrow('Cannot reach the Connect Bhai server. Check that the API is running.');
+    await expect(s.API.signInPassword('9000000042', 'x')).rejects.toThrow('Cannot reach the server. Check your internet connection and try again.');
   });
 });
 

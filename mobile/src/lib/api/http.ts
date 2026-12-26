@@ -64,7 +64,7 @@ export function createHttp(config: { baseUrl: string; store: TokenStore; fetcher
         signal: abort.signal,
       });
     } catch {
-      throw new AppError('Cannot reach the Connect Bhai server. Check that the API is running.');
+      throw new AppError('Cannot reach the server. Check your internet connection and try again.');
     } finally {
       clearTimeout(timer);
     }

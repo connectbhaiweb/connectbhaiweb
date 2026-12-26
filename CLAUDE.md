@@ -74,6 +74,11 @@ Admin can edit and delete leads and DSA/TIP partners in **any** status: `PATCH|D
 ## Delete my account
 `DELETE /users/me {phone}` (customer, DSA or TIP; the phone must match the account; admin and the internal TIP are refused). Nothing blocks it: dues and open work do not stop it. DSA/TIP: same as admin delete. Customer: details wiped, row kept disabled as "Deleted customer" (phone `d<id>`) so paid receipts stay; their requests stay for the DSA/TIP without the customer's details. `rest.js` `deleteMyAccount()` (`users.service.deleteAccount`).
 
+## Android app release (Google Play)
+- `cd mobile && npm run release:android` builds the signed bundle and APK into `mobile/dist/` (needs `JAVA_HOME` and `ANDROID_HOME`). The live API address is in `mobile/release.json` and is built into the app, so that address must keep working for installed apps. Raise `android.versionCode` in `mobile/app.json` for every upload.
+- The upload key and its passwords stay outside the repo in `~/.connectbhai-signing` (or `CONNECTBHAI_SIGNING`); never commit them.
+- Store text and artwork: `mobile/store/`. Reviewer accounts: `backend/prisma/seed-review.ts`, `REVIEW_SEED_CONFIRM=live` (customer, DSA, TIP; no admin, no PIN codes) and `live-cleanup` after the review.
+
 ## Backend
 Modules in `src/<feature>/` (auth, leads, bookings, payments, care-plan, commissions, plans, settings, tickets, chat, …). Business rules (DSA payout, TIP fees + GST, Care Plan, Razorpay HMAC/idempotency) live in code and are covered by tests — see `backend/README.md`. `app_settings` DB values override env.
 

@@ -51,7 +51,7 @@ test('the website error messages', async () => {
   const off = fakeApi(() => {
     throw new Error('offline');
   });
-  await expect(off.http.get('/x')).rejects.toThrow('Cannot reach the Connect Bhai server. Check that the API is running.');
+  await expect(off.http.get('/x')).rejects.toThrow('Cannot reach the server. Check your internet connection and try again.');
 });
 
 test('identical reads are shared until something is written; live data never is', async () => {

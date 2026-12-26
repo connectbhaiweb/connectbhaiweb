@@ -10,6 +10,7 @@
     "icon": "./assets/icon.png",
     "android": {
       "package": "com.connectbhai.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",
         "monochromeImage": "./assets/adaptive-monochrome.png",
@@ -33,6 +34,7 @@
     },
     "plugins": [
       "./plugins/withAndroidTextBounds",
+      "./plugins/withAndroidReleaseSigning",
       "expo-router",
       ["expo-secure-store", { "faceIDPermission": false }],
       ["expo-splash-screen", { "image": "./assets/adaptive-foreground.png", "imageWidth": 220, "resizeMode": "contain", "backgroundColor": "#021A49" }],
