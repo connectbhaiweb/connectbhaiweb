@@ -9,7 +9,6 @@ import type { Plan } from '../../lib/api/types';
 import { BSNL_SELF_KYC_URL } from '../../lib/contact';
 import { isEmail, normPhone, useForm } from '../../lib/forms';
 import { openUrl } from '../../lib/links';
-import { currentPosition } from '../../lib/location';
 import { useSession } from '../../lib/session';
 import { ProviderLogo } from '../../ui/brand';
 import { Check, DateInput, Field, Input, Select } from '../../ui/forms';
@@ -104,8 +103,6 @@ export function RequestDialog({ plan: p, product, pin, area, onDone }: Context) 
   });
   const { values: v, errors: e, set } = form;
   const [areaHint, setAreaHint] = useState('');
-  const [place, setPlace] = useState<{ text: string; ok: boolean } | null>(null);
-  const [locating, guardLocate] = useGuard();
   const [busy, submit] = useSubmit(onDone);
 
   const send = () => {
@@ -134,34 +131,7 @@ export function RequestDialog({ plan: p, product, pin, area, onDone }: Context) 
       <Input label="Email (optional)" hint="Your agent, installer and admin can see it to send bills and updates." value={v.email} onChangeText={(x) => set('email', x)} error={e.email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
       <Input label="Address" placeholder="House no., street, landmark" value={v.address} onChangeText={(x) => set('address', x)} error={e.address} autoComplete="street-address" />
       {product !== 'ott' ? (
-        <>
-          <Row>
-            <Button
-              label={place?.ok ? 'Update location' : 'Pin my exact location'}
-              variant="soft"
-              small
-              busy={locating}
-              onPress={() =>
-                guardLocate(
-                  async () => {
-                    const c = await currentPosition();
-                    setPlace({ ok: true, text: `(${c.lat.toFixed(4)}, ${c.lng.toFixed(4)})` });
-                  },
-                  { onError: (m) => setPlace({ ok: false, text: m }) },
-                )
-              }
-            />
-            {place ? (
-              <T s={14} c={place.ok ? colors.ok : colors.bad} w={700}>
-                {place.ok ? 'Location pinned ' : ''}
-                {place.text}
-              </T>
-            ) : (
-              <T s={14} c={colors.muted}>Helps the installer find your home.</T>
-            )}
-          </Row>
-          <DateInput label="Preferred installation date (optional)" value={v.date} onChange={(x) => set('date', x)} min={todayISO()} error={e.date} />
-        </>
+        <DateInput label="Preferred installation date (optional)" value={v.date} onChange={(x) => set('date', x)} min={todayISO()} error={e.date} />
       ) : null}
       <Check label="I agree to be contacted by Connect Bhai and its DSAs and TIPs about this request." checked={v.consent} onChange={(x) => set('consent', x)} error={e.consent} />
       {!user ? <T s={14} c={colors.muted}>{`We'll send an OTP to this number on WhatsApp to confirm it. This also creates your account so you can track the request.`}</T> : null}
